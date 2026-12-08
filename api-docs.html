@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<script>window.API_BASE = "https://149-118-54-36.sslip.io";</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Store Crawler</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f7, #111318);
+    --card: light-dark(#fff, #1b1e25);
+    --line: light-dark(#dfe2e8, #2c313c);
+    --text: light-dark(#16181d, #e8eaf0);
+    --muted: light-dark(#6a7080, #969cab);
+    --accent: light-dark(#1f6feb, #6ea8ff);
+    --code: light-dark(#eef0f4, #12151b);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); font: 15px/1.6 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 16px auto; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; margin-bottom: 14px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h1 img { vertical-align: -4px; margin-right: 8px; }
+  h2 { font-size: 17px; margin: 0 0 8px; }
+  h3 { font-size: 14px; margin: 16px 0 4px; }
+  p { margin: 0 0 10px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); font-size: 13px; }
+  code, pre { font: 13px/1.5 ui-monospace, Consolas, monospace; background: var(--code); border-radius: 6px; }
+  code { padding: 1px 6px; }
+  pre { padding: 12px 14px; overflow-x: auto; margin: 6px 0 10px; white-space: pre; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0 10px; }
+  th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 400; }
+  td:first-child { white-space: nowrap; }
+  .get { display: inline-block; font: 600 12px ui-monospace, Consolas, monospace; color: #fff; background: var(--accent); border-radius: 5px; padding: 1px 7px; margin-right: 6px; }
+  .path { font: 600 14px ui-monospace, Consolas, monospace; }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <section>
+    <h1><img src="/favicon.svg" alt="" width="24" height="24">API Store Crawler</h1>
+    <p class="muted">Cho tool khác lấy dữ liệu app và game mới trên Google Play và App Store. Chỉ đọc, trả JSON.</p>
+    <nav>
+      <a href="#auth">Xác thực</a><a href="#apps">Danh sách app</a><a href="#charts">Bảng xếp hạng</a><a href="#app">Chi tiết app</a>
+      <a href="#meta">Quốc gia, thể loại</a><a href="#errors">Mã lỗi và giới hạn</a><a href="#notes">Lưu ý về dữ liệu</a>
+    </nav>
+  </section>
+
+  <section id="auth">
+    <h2>Xác thực</h2>
+    <p>Mọi địa chỉ <code>/api/v1/...</code> cần API key. Admin tạo key ở <a href="/dashboard/account">Dashboard, trang Tài khoản</a>; key đầy đủ hiện trong danh sách kèm nút "Sao chép"; nghi lộ key thì thu hồi và tạo key mới.</p>
+    <p>Gửi key bằng header <code>Authorization: Bearer KEY</code> hoặc <code>X-API-Key: KEY</code>. Không đưa key vào địa chỉ URL.</p>
+<pre id="ex-first">curl -H "Authorization: Bearer sc_KEY_CUA_BAN" "BASE/api/v1/apps?q=puzzle&amp;kind=game"</pre>
+    <pre id="ex-py">import requests
+
+API = "BASE/api/v1"
+headers = {"Authorization": "Bearer sc_KEY_CUA_BAN"}
+
+apps = requests.get(f"{API}/apps", params={"q": "puzzle", "kind": "game"}, headers=headers, timeout=30).json()
+for app in apps:
+    print(app["title"], app["installs"], app["installs_daily"])</pre>
+  </section>
+
+  <section id="apps">
+    <h2><span class="get">GET</span><span class="path">/api/v1/apps</span></h2>
+    <p>Danh sách app mới phát hành hoặc mới cập nhật, mới nhất trước, mỗi trang 60 app. Có tìm theo tên và đủ bộ lọc như trang web.</p>
+    <table>
+      <tr><th>Tham số</th><th>Giá trị</th><th>Ý nghĩa</th></tr>
+      <tr><td>sort</td><td><code>released</code> (mặc định), <code>updated</code></td><td>Sắp theo ngày phát hành hoặc ngày cập nhật</td></tr>
+      <tr><td>store</td><td><code>play</code>, <code>ios</code></td><td>Chỉ một store</td></tr>
+      <tr><td>kind</td><td><code>game</code>, <code>app</code></td><td>Chỉ game hoặc chỉ app</td></tr>
+      <tr><td>country</td><td>mã 2 chữ thường, ví dụ <code>vn</code></td><td>App được store niêm yết ở nước đó</td></tr>
+      <tr><td>genre</td><td>tên thể loại, ví dụ <code>Puzzle</code>; nhiều thể loại thì ngăn cách bằng dấu phẩy, ví dụ <code>Puzzle,Arcade</code></td><td>Lấy danh sách ở <a href="#meta">/api/v1/meta</a></td></tr>
+      <tr><td>q</td><td>chữ</td><td>Tìm theo đầu từ trong tên app, package hoặc ID (ví dụ <code>com.kiloo.subwaysurf</code>, <code>310633997</code>) và tên nhà phát hành, không phân biệt hoa thường và dấu. Nhiều từ thì app phải khớp đủ các từ (mỗi từ ở một trong ba chỗ trên). Từ một chữ cái tiếng Anh bị bỏ qua vì khớp gần như mọi app</td></tr>
+      <tr><td>dev</td><td>developer_id</td><td>Chỉ app của một nhà phát hành (lấy từ trường <code>developer_id</code>)</td></tr>
+      <tr><td>max_countries</td><td>số</td><td>Chỉ app có mặt ở nhiều nhất N quốc gia</td></tr>
+      <tr><td>page</td><td>0, 1, 2…</td><td>Trang, tối đa 500</td></tr>
+      <tr><td>count</td><td><code>1</code></td><td>Chỉ trả số lượng, cần có <code>q</code> hoặc <code>dev</code></td></tr>
+    </table>
+    <p>Kết quả là mảng các app:</p>
+<pre>[
+  {
+    "store": "play", "app_id": "com.kiloo.subwaysurf", "title": "Subway Surfers",
+    "developer": "SYBO Games", "developer_id": "7363891306616760846",
+    "genre": "Arcade", "is_game": 1, "icon": "https://...", "free": 1, "price": 0, "video": null,
+    "released": "2012-09-20", "updated": "2026-11-13", "version": "3.71.11",
+    "rating": 4.55, "ratings": 41391892,
+    "installs": 2960959181, "installs_daily": 356454.7,
+    "cc": "us", "n_countries": 168
+  }
+]</pre>
+    <p>Với <code>count=1</code>: <code>{"app": 610, "game": 25159}</code>; tìm từ quá chung (như <code>com</code>) chỉ đếm tối đa 100.000 kết quả mới phát hành nhất và có <code>"more": true</code>. Khi tìm tên kèm quốc gia hoặc tab updated, số đếm chỉ xét 3.000 kết quả mới phát hành nhất và có thêm <code>"more": true</code>.</p>
+  </section>
+
+  <section id="charts">
+    <h2><span class="get">GET</span><span class="path">/api/v1/charts</span></h2>
+    <p>Bảng xếp hạng, chỉ Google Play (App Store không công bố lượt tải). Mỗi trang 60 app.</p>
+    <table>
+      <tr><th>Tham số</th><th>Giá trị</th><th>Ý nghĩa</th></tr>
+      <tr><td>chart</td><td><code>popular</code>, <code>grow</code>, <code>trending</code> (bắt buộc)</td><td>Phổ biến: nhiều lượt tải nhất, từ 1 triệu. Top tăng: nhiều lượt tải mới mỗi ngày nhất, từ 1.000/ngày. Trending: lượt tải mỗi ngày so với tổng lượt tải, trong 1.800 app tăng nhanh nhất</td></tr>
+      <tr><td>kind</td><td><code>game</code>, <code>app</code></td><td>Lọc game hoặc app</td></tr>
+      <tr><td>genre</td><td>tên thể loại, nhiều thì ngăn bằng dấu phẩy</td><td>Lọc thể loại</td></tr>
+      <tr><td>country</td><td>mã 2 chữ thường</td><td>App có mặt ở nước đó. Thứ tự vẫn là theo lượt tải toàn cầu, không phải thứ hạng riêng của nước</td></tr>
+      <tr><td>page</td><td>0 đến 30</td><td>Trang</td></tr>
+    </table>
+    <p>Kết quả cùng dạng với <code>/api/v1/apps</code>, thứ hạng là vị trí trong mảng (trang 1 bắt đầu từ #1, trang 2 từ #61).</p>
+<pre>curl -H "Authorization: Bearer sc_KEY_CUA_BAN" "BASE/api/v1/charts?chart=trending&amp;kind=game&amp;country=vn"</pre>
+  </section>
+
+  <section id="app">
+    <h2><span class="get">GET</span><span class="path">/api/v1/app/{store}/{app_id}</span></h2>
+    <p>Chi tiết một app lấy từ dữ liệu đã crawl (không gọi sang store nên nhanh), kèm lịch sử lượt tải và danh sách quốc gia. <code>store</code> là <code>play</code> hoặc <code>ios</code>.</p>
+<pre>curl -H "Authorization: Bearer sc_KEY_CUA_BAN" "BASE/api/v1/app/play/com.kiloo.subwaysurf"</pre>
+<pre>{
+  "store": "play", "app_id": "com.kiloo.subwaysurf", "title": "Subway Surfers", "...": "như trên",
+  "first_seen": 1794449922, "fetched": 1795277960,
+  "countries": ["us", "vn", "jp"],
+  "history": [ {"day": "2026-11-20", "installs": 2960000000, "per_day": 356000.0}, ... ]
+}</pre>
+    <p><code>history</code> mới nhất trước, tối đa 500 điểm. <code>per_day</code> là mức tăng trung bình mỗi ngày giữa điểm này và điểm trước, <code>null</code> ở điểm đầu tiên. Chỉ app Google Play mới có <code>history</code>. <code>fetched</code> là thời điểm crawler đọc gần nhất (giây Unix). <code>price</code> là giá (0 là miễn phí, <code>null</code> là chưa biết), <code>video</code> là link YouTube nếu có.</p>
+  </section>
+
+  <section id="meta">
+    <h2><span class="get">GET</span><span class="path">/api/v1/meta</span></h2>
+    <p>Danh sách mã quốc gia và thể loại đang có, cùng số app đã thấy và đã có chi tiết của từng store.</p>
+<pre>{"countries": ["ae", "ar", "..."], "genres": ["Action", "Arcade", "..."],
+ "counts": [{"store": "play", "seen": 4100000, "detailed": 2700000}], "play_sitemap": "..."}</pre>
+  </section>
+
+  <section id="errors">
+    <h2>Mã lỗi và giới hạn</h2>
+    <table>
+      <tr><th>Mã</th><th>Ý nghĩa</th></tr>
+      <tr><td>401</td><td>Thiếu key, key sai hoặc đã bị thu hồi</td></tr>
+      <tr><td>404</td><td>Không có app đó trong dữ liệu</td></tr>
+      <tr><td>400 / 422</td><td>Tham số sai (ví dụ <code>chart</code> không hợp lệ, <code>page</code> quá lớn)</td></tr>
+      <tr><td>429</td><td>Quá 120 request mỗi phút cho một key. Đợi header <code>Retry-After</code> (giây) rồi gọi lại</td></tr>
+      <tr><td>503</td><td>Bộ lọc quá hẹp nên quét quá 20 giây. Bỏ bớt điều kiện lọc</td></tr>
+    </table>
+    <p>Lỗi trả JSON dạng <code>{"detail": "..."}</code>. Server nhỏ (1 GB RAM) và crawler vẫn chạy nền, nên hãy gọi tuần tự hoặc tối đa vài request song song.</p>
+  </section>
+
+  <section id="notes">
+    <h2>Lưu ý về dữ liệu</h2>
+    <ul>
+      <li><b>Lượt tải chỉ có ở Google Play.</b> <code>installs</code> và <code>installs_daily</code> của app App Store luôn là <code>null</code>.</li>
+      <li><b><code>installs_daily</code></b> là trung bình mỗi ngày giữa hai lần crawler đọc liền nhau, nên app mới đọc lần đầu chưa có. Cả kho Google Play được đọc lại khoảng 2–3 ngày một vòng.</li>
+      <li><b>App mới của App Store</b> xuất hiện chậm 1–2 ngày vì Apple chỉ cập nhật sitemap mỗi ngày một lần.</li>
+      <li><b>Thể loại</b> của App Store lấy bằng tiếng Anh (như "Casual", "Puzzle"). App cũ có thể còn tên thể loại bản địa cho tới khi được đọc lại.</li>
+      <li><b>Quốc gia</b> nghĩa là store niêm yết app ở nước đó, theo sitemap công khai của store.</li>
+      <li>Ngày (<code>released</code>, <code>updated</code>) ở dạng <code>YYYY-MM-DD</code>.</li>
+    </ul>
+  </section>
+</main>
+<script>
+const base = window.API_BASE || location.origin;
+for (const node of document.querySelectorAll('pre')) node.textContent = node.textContent.replaceAll('BASE', base);
+</script>
+</body>
+</html>

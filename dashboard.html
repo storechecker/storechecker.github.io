@@ -1,0 +1,815 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<script>window.API_BASE = "https://149-118-54-36.sslip.io";</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard crawler</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f7, #111318);
+    --card: light-dark(#fff, #1b1e25);
+    --line: light-dark(#dfe2e8, #2c313c);
+    --text: light-dark(#16181d, #e8eaf0);
+    --muted: light-dark(#6a7080, #969cab);
+    --accent: light-dark(#1f6feb, #6ea8ff);
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #d03b3b;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; max-width: 1400px; margin: 0 auto; }
+  h1 { font-size: 17px; margin: 0; }
+  .logo { vertical-align: -4px; margin-right: 8px; }
+  h2 { font-size: 15px; margin: 28px 0 10px; }
+  a { color: var(--accent); text-decoration: none; }
+  nav { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  nav a { padding: 5px 14px; color: var(--text); background: var(--card); }
+  nav a[aria-current=page] { background: var(--accent); color: #fff; }
+  #stamp { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .me { color: var(--muted); font-size: 12px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .tile, .card, fieldset { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .tile .label, .muted { color: var(--muted); font-size: 12px; }
+  .tile .value { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; }
+  .card h3 { margin: 0; font-size: 15px; }
+  .top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; border: 1px solid var(--line); border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
+  .badge i { font-style: normal; font-size: 11px; color: var(--muted); }
+  .badge.good i { color: var(--good); }
+  .badge.warning i { color: var(--warning); }
+  .badge.critical i { color: var(--critical); }
+  .status { min-height: 2.9em; overflow-wrap: anywhere; }
+  .rows { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  progress { width: 100%; height: 8px; accent-color: var(--accent); }
+  button, input, select { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  button { cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 10px; }
+  .abform { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-bottom: 10px; }
+  .abform label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+  .abform label:first-child, .abform .check { grid-column: 1 / -1; }
+  .abform .check span { color: var(--text); font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .abform .check input { width: auto; }
+  .abbar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+  .abbar input { flex: 1 1 260px; min-width: 0; }
+  #abstatus { margin: 0 0 10px; overflow-wrap: anywhere; }
+  #abstatus b { color: var(--text); }
+  #abresult { max-height: 220px; margin-bottom: 10px; }
+  #lookup, .inline { display: flex; gap: 8px; margin-bottom: 10px; }
+  .inline input { flex: 1; min-width: 0; }
+  .secret { display: block; width: fit-content; max-width: 100%; margin: 3px 0; overflow-wrap: anywhere; user-select: all; }
+  code { background: var(--line); border-radius: 6px; padding: 1px 6px; font: 13px ui-monospace, Consolas, monospace; color: var(--text); }
+  #lookup input { flex: 1; min-width: 0; }
+  #found { margin: 10px 0; }
+  .list { display: grid; gap: 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .row img { width: 48px; height: 48px; border-radius: 10px; background: var(--line); flex: none; }
+  .grow { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+  .grow a, .grow b { font-weight: 600; }
+  .map ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+  .map a { font-weight: 600; }
+  .map span { display: block; }
+  fieldset { margin: 0; min-width: 0; }
+  legend { font-weight: 600; padding: 0 6px; }
+  .field { display: grid; grid-template-columns: 1fr 96px 44px; gap: 8px; align-items: center; padding: 5px 0; }
+  .field input { width: 100%; text-align: right; font-variant-numeric: tabular-nums; }
+  .save { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 0; max-height: 420px; overflow: auto; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .hist-wrap { max-height: 360px; overflow: auto; margin-top: 8px; }
+  .hist { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  .hist th, .hist td { padding: 3px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+  .hist th:first-child, .hist td:first-child { text-align: left; }
+  .hist input { width: 130px; text-align: right; }
+  dialog { color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  dialog::backdrop { background: rgb(0 0 0 / .6); }
+  #data_edit { width: min(960px, 96vw); max-height: 92vh; }
+  #data_edit .card { border: 0; padding: 0; background: none; }
+  #data_edit h3 { padding-right: 44px; }
+  #data_edit .abform { margin-top: 10px; }
+  #data_edit .x { position: absolute; top: 12px; right: 12px; }
+  #view_frame { width: 100vw; height: 100vh; max-width: none; max-height: none; padding: 0; border: 0; background: transparent; }
+  #view_frame iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+  .row .icon { padding: 0; border: 0; background: none; border-radius: 10px; line-height: 0; cursor: pointer; }
+  .row .icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 480px) { .cards, #settings { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><img class="logo" src="/favicon.svg" alt="" width="22" height="22">Dashboard</h1>
+    <nav aria-label="Trang dashboard">
+      <a href="/dashboard/crawl">Crawl</a>
+      <a href="/dashboard/account">Tài khoản</a>
+      <a href="/dashboard/sitemap">Sitemap</a>
+      <a href="/dashboard/data">Dữ liệu</a>
+    </nav>
+    <a href="/">← Danh sách app</a>
+    <span id="stamp">Đang tải…</span>
+    <span id="me" class="me"></span>
+    <button id="logout" type="button">Đăng xuất</button>
+  </div>
+</header>
+<main>
+  <div data-page="crawl">
+  <section id="tiles" class="tiles"></section>
+  <h2>Crawler</h2>
+  <section id="crawlers" class="cards"></section>
+  </div>
+  <div data-page="crawl">
+  <h2>AppBrain: lượt tải và lượt tải mỗi ngày</h2>
+  <p class="muted">Crawler gọi API của bạn cho từng app Google Play (app đang Theo dõi trước, rồi các app tăng nhanh nhất) và lưu số liệu để vẽ biểu đồ. Dùng <code>{pkg}</code> thay cho package trong link. Dừng ngay khi có lỗi, sửa xong bấm Bắt đầu lại.</p>
+  <form id="abform" class="abform">
+    <label>Link<input id="ab_url" placeholder="https://…/api/appbrain/downloads?pkg={pkg}" required></label>
+    <label>Tên header<input id="ab_header_name" placeholder="X-Access-Token"></label>
+    <label>Giá trị header<input id="ab_header_value" type="password" autocomplete="off"></label>
+    <label>Nghỉ giữa hai app, ít nhất (giây)<input id="ab_delay" type="number" min="1" max="3600" step="any" required></label>
+    <label>Nghỉ giữa hai app, nhiều nhất (giây), mỗi lần chọn ngẫu nhiên trong khoảng<input id="ab_delay_max" type="number" min="1" max="3600" step="any" required></label>
+    <label>Số luồng đọc song song (mỗi luồng nghỉ riêng theo khoảng bên cạnh)<input id="ab_workers" type="number" min="1" max="16" required></label>
+    <label>Khi lỗi, thử lại tối đa (lần) rồi mới dừng, 0 là dừng ngay<input id="ab_retries" type="number" min="0" max="20" required></label>
+    <label>Chờ giữa các lần thử lại (giây)<input id="ab_retry_wait" type="number" min="1" max="3600" step="any" required></label>
+    <label>Số app tăng nhanh nhất (đọc trước)<input id="ab_top" type="number" min="0" max="5000" required></label>
+    <label class="check"><span><input id="ab_all" type="checkbox"> Đọc tất cả app Google Play</span>Sau khi xong app Theo dõi và app tăng nhanh nhất, crawler quét mọi app đã có chi tiết theo ngày phát hành, từ game và app cũ nhất đến mới nhất (cùng một ngày thì theo tên package; app không có ngày phát hành bị bỏ qua). Vài triệu app, mất rất lâu với 5 giây mỗi app. Mỗi app chỉ đọc một lần, sau đó crawler chính tự cập nhật lượt tải</label>
+    <div class="abbar">
+      <button class="primary" id="ab_save">Lưu</button>
+      <input id="ab_pkg" placeholder="package để Check, ví dụ com.hw.pig.farm.tycoon" aria-label="Package để Check">
+      <button type="button" id="ab_check">Check</button>
+      <button type="button" id="ab_start">Bắt đầu</button>
+      <button type="button" id="ab_stop">Dừng</button>
+    </div>
+  </form>
+  <div id="abrate" class="muted"></div>
+  <div id="abstatus" class="muted"></div>
+  <pre id="abresult" hidden></pre>
+  <h2>App theo dõi</h2>
+  <p class="muted">Dán link Google Play hoặc App Store để tra app. App đang theo dõi được đọc lại mỗi ngày, kể cả khi không còn mới.</p>
+  <form id="lookup">
+    <input id="link" type="url" required placeholder="https://play.google.com/store/apps/details?id=…" aria-label="Link app trên Google Play hoặc App Store">
+    <button class="primary" id="find">Tra</button>
+  </form>
+  <div id="found"></div>
+  <div id="tracked" class="list"></div>
+  </div>
+  <div data-page="account">
+  <h2>Đăng ký và đăng nhập</h2>
+  <p class="muted">Thay đổi có hiệu lực ngay. Dashboard luôn cần tài khoản admin, kể cả khi tắt đăng nhập.</p>
+  <div id="auth" class="list"></div>
+  <h2>API key cho tool khác</h2>
+  <p class="muted">Tool gọi <code>/api/v1/...</code> bằng key này. Bấm "Sao chép" để lấy key đầy đủ. Xem <a href="/api-docs">hướng dẫn API</a>.</p>
+  <form id="keyform" class="inline">
+    <input id="keyname" placeholder="Tên key, ví dụ tool báo cáo" maxlength="60" required aria-label="Tên key">
+    <button class="primary">Tạo key</button>
+  </form>
+  <div id="keys" class="list"></div>
+  <h2>Tài khoản</h2>
+  <p class="muted">Admin mở được Dashboard; người dùng chỉ xem danh sách app. Luôn phải còn ít nhất một admin.</p>
+  <div id="users" class="list"></div>
+  </div>
+  <div data-page="data">
+  <h2>Dữ liệu app</h2>
+  <p class="muted">Tìm app theo tên, package, bundle ID hoặc nhà phát hành, bấm "Xem và sửa" để xem mọi thông tin đang lưu và chỉnh sửa. Crawler vẫn cập nhật app này theo lịch nên có thể ghi đè giá trị bạn sửa ở lần đọc kế tiếp.</p>
+  <form id="dataform" class="inline">
+    <select id="data_store" aria-label="Store"><option value="">Cả hai store</option><option value="play">Google Play</option><option value="ios">App Store</option></select>
+    <input id="data_q" type="search" placeholder="Tên, package, bundle ID hoặc nhà phát hành (để trống để xem app mới nhất)" aria-label="Tìm app">
+    <button class="primary">Tìm</button>
+  </form>
+  <div id="data_list" class="list"></div>
+  <div class="inline"><button id="data_more" type="button" hidden>Xem thêm</button></div>
+  </div>
+  <div data-page="sitemap">
+  <h2>Sơ đồ trang web</h2>
+  <p class="muted">Tất cả các trang của web. Nhóm Dashboard chỉ tài khoản admin mở được.</p>
+  <div class="cards map">
+    <section class="card">
+      <h3>Danh sách app</h3>
+      <ul>
+        <li><a href="/">Mới phát hành</a><span class="muted">App và game theo ngày phát hành, bấm icon để xem chi tiết và ảnh</span></li>
+        <li><a href="/?sort=updated">Mới cập nhật</a><span class="muted">Theo ngày cập nhật bản mới nhất</span></li>
+        <li><a href="/?kind=game">Chỉ game</a><span class="muted">Mới phát hành, lọc riêng game</span></li>
+        <li><a href="/?kind=app">Chỉ app</a><span class="muted">Mới phát hành, lọc riêng app</span></li>
+        <li><a href="/?store=play">Google Play</a><span class="muted">Mới phát hành trên Google Play</span></li>
+        <li><a href="/?store=ios">App Store</a><span class="muted">Mới phát hành trên App Store</span></li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Dashboard</h3>
+      <ul>
+        <li><a href="/dashboard/crawl">Crawl</a><span class="muted">Trạng thái crawler, app theo dõi, thông số crawl, log</span></li>
+        <li><a href="/dashboard/account">Tài khoản</a><span class="muted">Bật tắt đăng ký và Google, phân quyền, đổi tên, xoá tài khoản</span></li>
+        <li><a href="/dashboard/sitemap">Sitemap</a><span class="muted">Trang này</span></li>
+      </ul>
+    </section>
+    <section class="card">
+      <h3>Trang công khai</h3>
+      <ul>
+        <li><a href="/login">Đăng nhập</a><span class="muted">Đăng nhập và tạo tài khoản, mở được khi chưa đăng nhập</span></li>
+        <li><a href="/api-docs">Hướng dẫn API</a><span class="muted">Các địa chỉ /api/v1 cho tool khác gọi, cách xác thực bằng API key</span></li>
+        <li><a href="/privacy">Chính sách quyền riêng tư</a><span class="muted">Dữ liệu web lưu về người dùng</span></li>
+      </ul>
+    </section>
+  </div>
+  </div>
+  <div data-page="crawl">
+  <h2>Thông số crawl</h2>
+  <p class="muted">Để trống là dùng giá trị mặc định (số mờ trong ô). Crawler đọc thông số mới ở lần kiểm tra kế tiếp, không cần khởi động lại.</p>
+  <form id="settings"></form>
+  <h2>Log gần nhất</h2>
+  <pre id="logs"></pre>
+  </div>
+</main>
+<dialog id="data_edit" aria-label="Sửa dữ liệu app"></dialog>
+<dialog id="view_frame" aria-label="Xem app"><iframe id="view_iframe" title="Xem app" src="about:blank"></iframe></dialog>
+<script>
+const API_BASE = window.API_BASE || '';
+const sessionToken = () => { try { return localStorage.getItem('session') || ''; } catch { return ''; } };
+const rawFetch = window.fetch;
+window.fetch = async (url, options = {}) => {
+  // on the static site the pages come from github.io and the API from the server: the address is completed here, and the login travels in a header
+  if (API_BASE && typeof url === 'string' && url.startsWith('/api/')) {
+    url = API_BASE + url;
+    if (sessionToken()) options = { ...options, headers: { ...options.headers, 'X-Session': sessionToken() } };
+  }
+  const response = await rawFetch(url, options);
+  if (response.status === 401) location.href = '/login';
+  if (response.status === 403) location.href = '/';
+  return response;
+};
+const $ = id => document.getElementById(id);
+const BADGES = {
+  running: ['good', '●', 'Đang chạy'],
+  paused: ['warning', '❚❚', 'Tạm dừng'],
+  stopped: ['critical', '■', 'Đã dừng'],
+  unknown: ['', '?', 'Không rõ'],
+};
+const PAGES = { crawl: 'Crawl', sitemap: 'Sitemap', account: 'Tài khoản', data: 'Dữ liệu' };
+const PAGE = Object.hasOwn(PAGES, location.pathname.split('/')[2] || '') ? location.pathname.split('/')[2] : 'crawl';
+const AUTH = {
+  login: ['Bắt buộc đăng nhập để xem danh sách app', 'Đang tắt: ai có link cũng xem được danh sách app, Dashboard vẫn cần tài khoản admin'],
+  register: ['Tạo tài khoản mới bằng mã giới thiệu', 'Đang tắt, đã ẩn khỏi trang đăng nhập'],
+  google: ['Đăng ký và đăng nhập bằng Google', 'Đang tắt, đã ẩn khỏi trang đăng nhập'],
+};
+const IOS_TASKS = [
+  ['ios_rss', 'ios_rss_hours', 3600, 'RSS app mới'],
+  ['ios_new', 'ios_new_hours', 3600, 'Sitemap app mới', 'ios_new-app_shard'],
+  ['ios_full', 'ios_full_days', 86400, 'Sitemap đầy đủ', 'ios_app_shard'],
+];
+let data = null, formBuilt = false, found = null, me = {};
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function num(n) {
+  return n == null ? '–' : Math.round(n).toLocaleString('vi');
+}
+
+function signed(n) {
+  return (n >= 0 ? '+' : '−') + num(Math.abs(n));
+}
+
+function bytes(n) {
+  return n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} GB` : `${(n / 1024 ** 2).toFixed(0)} MB`;
+}
+
+function clock(ts) {
+  if (!ts) return 'chưa chạy';
+  const date = new Date(ts * 1000), sameDay = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString('vi', sameDay ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function ago(ts) {
+  if (!ts) return 'chưa có';
+  const seconds = data.now - ts;
+  if (seconds < 90) return 'vừa xong';
+  if (seconds < 5400) return `${Math.round(seconds / 60)} phút trước`;
+  return `${Math.round(seconds / 3600)} giờ trước`;
+}
+
+function setting(key) {
+  const row = data.settings.find(s => s.key === key);
+  return row.value ?? row.default;
+}
+
+function tile(label, value, note) {
+  const node = el('div', 'tile');
+  node.append(el('div', 'label', label), el('div', 'value', value), el('div', 'muted', note));
+  return node;
+}
+
+function button(text, action, target, cls) {
+  const node = el('button', cls, text);
+  node.type = 'button';
+  node.addEventListener('click', async () => {
+    node.disabled = true;
+    await post('/api/dashboard/action', { action, target });
+    await refresh();
+  });
+  return node;
+}
+
+function progressRow(rows, label, value, max) {
+  const bar = el('progress');
+  bar.max = Math.max(max, 1);
+  bar.value = Math.min(value, max);
+  const box = el('div');
+  box.append(el('div', '', `${label}: ${num(Math.min(value, max))} / ${num(max)} (${max ? Math.floor(Math.min(value, max) / max * 100) : 0}%)`), bar);
+  rows.append(box);
+}
+
+function crawlerCard(c) {
+  const node = el('div', 'card'), top = el('div', 'top'), rows = el('div', 'rows'), state = data.state;
+  const kind = c.paused ? 'paused' : c.active === 'active' ? 'running' : c.active ? 'stopped' : 'unknown';
+  const badge = el('span', 'badge ' + BADGES[kind][0]);
+  badge.append(el('i', '', BADGES[kind][1]), document.createTextNode(kind === 'stopped' ? `${BADGES[kind][2]} (${c.active})` : BADGES[kind][2]));
+  top.append(el('h3', '', c.label), badge);
+  node.append(top, el('div', 'status', c.status || 'Chưa có trạng thái.'), el('div', 'muted', `Cập nhật ${ago(c.status_at)}`));
+  if (c.name === 'ios') {
+    for (const [key, every, unit, label, shardKey] of IOS_TASKS) {
+      const last = Math.floor(state[key] || 0), next = last + setting(every) * unit, shard = +state[shardKey] || 0;
+      const box = el('div');
+      box.append(el('div', '', label), el('div', 'muted', (shard ? `Đang quét dở, tới shard ${num(shard)} · ` : '')
+        + `Lần cuối ${clock(last)} · ${next <= data.now ? 'đang chờ tới lượt' : 'lần tới ' + clock(next)}`));
+      rows.append(box, button('Chạy ngay', 'run', key));
+    }
+  }
+  if (c.name === 'play_sitemap') {
+    progressRow(rows, state.play_baseline ? 'Lượt so sánh' : 'Lượt làm mốc', +state.play_shard || 0, +state.play_shards || 0);
+    rows.append(button('Quét lại từ đầu', 'run', 'play_sitemap'));
+    rows.append(el('div', 'muted', `Snapshot ${state.play_snapshot || '–'} · bắt đầu ${clock(+state.play_pass_start)}`), el('span'));
+  }
+  if (c.name === 'play_new') {
+    progressRow(rows, 'Làn nhanh', +state.play_fast_i || 0, +state.play_fast_total || 0);
+    rows.append(button('Chạy lại làn nhanh', 'run', 'play_fast'));
+    rows.append(el('div', 'muted', `Lượt hiện tại bắt đầu ${clock(+state.play_fast_start)}`), el('span'));
+  }
+  node.append(rows, c.paused ? button('Tiếp tục', 'resume', c.name, 'primary') : button('Tạm dừng', 'pause', c.name));
+  return node;
+}
+
+function act(text, cls, run) {
+  const node = el('button', cls, text);
+  node.type = 'button';
+  node.addEventListener('click', async () => {
+    node.disabled = true;
+    await run();
+    await refresh();
+  });
+  return node;
+}
+
+function appRow(a) {
+  const row = el('div', 'row'), info = el('div', 'grow'), img = el('img'), link = el('a', '', a.title || a.app_id);
+  img.alt = '';
+  if (/^https:\/\//.test(a.icon || '')) img.src = a.icon;
+  link.href = a.store === 'ios'
+    ? `https://apps.apple.com/${encodeURIComponent(a.cc || 'us')}/app/id${encodeURIComponent(a.app_id)}`
+    : `https://play.google.com/store/apps/details?id=${encodeURIComponent(a.app_id)}&gl=${encodeURIComponent(a.cc || 'us')}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  const facts = [
+    a.installs != null && `${num(a.installs)} lượt tải`,
+    a.installs_daily != null && `${a.installs_daily > 0 ? '+' : ''}${num(a.installs_daily)}/ngày`,
+    a.ratings && `★ ${a.rating.toFixed(1)} (${num(a.ratings)})`,
+    `Phát hành ${a.released || '?'}`,
+    `Cập nhật ${a.updated || '?'}${a.version ? ' · v' + a.version : ''}`,
+    `Đọc ${ago(a.fetched)}`,
+  ];
+  info.append(link,
+    el('div', 'muted', [a.store === 'ios' ? 'App Store' : 'Google Play', a.developer, (a.is_game ? 'Game · ' : '') + (a.genre || '?')].filter(Boolean).join(' · ')),
+    el('div', 'muted', facts.filter(Boolean).join(' · ')));
+  row.append(img, info, act(a.tracked ? 'Bỏ theo dõi' : 'Theo dõi', a.tracked ? '' : 'primary',
+    () => post('/api/dashboard/track', { store: a.store, app_id: a.app_id, on: !a.tracked })));
+  return row;
+}
+
+function authRow([name, on]) {
+  const row = el('div', 'row'), info = el('div', 'grow');
+  info.append(el('b', '', AUTH[name][0]), el('div', 'muted', on ? 'Đang bật' : AUTH[name][1]));
+  row.append(info, act(on ? 'Tắt' : 'Bật', on ? '' : 'primary', async () => {
+    if (name !== 'login' || !on || confirm('Tắt đăng nhập? Ai có link cũng xem được danh sách app mà không cần tài khoản.')) await post('/api/dashboard/auth', { name, on: !on });
+  }));
+  return row;
+}
+
+let abBuilt = false;
+
+function showAppbrain() {
+  const ab = data.appbrain;
+  if (!abBuilt) {
+    abBuilt = true;
+    $('ab_url').value = ab.url;
+    $('ab_header_name').value = ab.header_name;
+    $('ab_header_value').placeholder = ab.header_set ? 'Đã lưu, để trống là giữ nguyên' : '';
+    $('ab_delay').value = ab.delay;
+    $('ab_delay_max').value = ab.delay_max;
+    $('ab_workers').value = ab.workers;
+    $('ab_retries').value = ab.retries;
+    $('ab_retry_wait').value = ab.retry_wait;
+    for (const id of ['ab_delay', 'ab_delay_max', 'ab_workers']) $(id).addEventListener('input', abRate);
+    abRate();
+    $('ab_top').value = ab.top;
+    $('ab_all').checked = ab.all;
+  }
+  const state = el('b', '', ab.on ? 'Đang chạy' : ab.error ? 'Đã dừng vì lỗi' : 'Đang dừng');
+  $('abstatus').replaceChildren(state, document.createTextNode(` · ${ab.status || 'chưa chạy'}${ab.status_at ? ' (' + ago(ab.status_at) + ')' : ''}`
+    + (ab.error && !ab.on ? ` · Lỗi: ${ab.error}` : '') + ` · ${num(ab.apps)} app đã có số liệu, ${num(ab.day)} app đọc trong 24 giờ qua`));
+  $('ab_start').disabled = ab.on;
+  $('ab_stop').disabled = !ab.on;
+}
+
+async function saveAppbrain() {
+  const body = { url: $('ab_url').value, header_name: $('ab_header_name').value, header_value: $('ab_header_value').value,
+    delay: +$('ab_delay').value, delay_max: +$('ab_delay_max').value, workers: +$('ab_workers').value, retries: +$('ab_retries').value, retry_wait: +$('ab_retry_wait').value, top: +$('ab_top').value, all: $('ab_all').checked };
+  const response = await fetch('/api/dashboard/appbrain/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!response.ok) { alert((await response.json().catch(() => ({}))).detail || `Lỗi ${response.status}`); return false; }
+  $('ab_header_value').value = '';
+  $('ab_header_value').placeholder = 'Đã lưu, để trống là giữ nguyên';
+  return true;
+}
+
+function abRate() {
+  const low = +$('ab_delay').value, high = Math.max(low, +$('ab_delay_max').value), workers = Math.max(1, +$('ab_workers').value);
+  $('abrate').textContent = low > 0 ? `Ước tính khoảng ${num(workers * 3600 / ((low + high) / 2))} app mỗi giờ (${num(workers * 86400 / ((low + high) / 2))} mỗi ngày), chưa tính thời gian API của bạn trả lời` : '';
+}
+
+function abShow(text) {
+  $('abresult').hidden = false;
+  $('abresult').textContent = text;
+}
+
+function keyRow(k) {
+  const row = el('div', 'row'), info = el('div', 'grow');
+  info.append(el('b', '', k.name), k.secret ? el('code', 'secret', k.secret) : el('div', 'muted', `${k.prefix}… · key tạo trước khi có nút sao chép nên không còn bản đầy đủ, hãy tạo key mới`),
+    el('div', 'muted', `Tạo ${new Date(k.created * 1000).toLocaleDateString('vi')} · ${k.last_used ? 'dùng gần nhất ' + ago(k.last_used) : 'chưa dùng'}`));
+  if (k.secret) {
+    const copy = el('button', '', 'Sao chép');
+    copy.type = 'button';
+    copy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(k.secret);
+      } catch {
+        const box = el('textarea');
+        box.value = k.secret;
+        document.body.append(box);
+        box.select();
+        document.execCommand('copy');
+        box.remove();
+      }
+      copy.textContent = 'Đã chép';
+      setTimeout(() => { copy.textContent = 'Sao chép'; }, 1500);
+    });
+    row.append(info, copy);
+  } else row.append(info);
+  row.append(act('Thu hồi', '', async () => {
+    if (confirm(`Thu hồi key "${k.name}"? Tool đang dùng key này sẽ bị lỗi 401.`)) await post('/api/dashboard/keys/revoke', { id: k.id });
+  }));
+  return row;
+}
+
+function userRow(u) {
+  const row = el('div', 'row'), info = el('div', 'grow'), admin = u.role === 'admin';
+  info.append(el('b', '', u.account || u.email), el('div', 'muted', [
+    u.email,
+    admin ? 'Admin' : 'Người dùng',
+    u.has_password ? 'Đăng nhập bằng mật khẩu' : 'Đăng nhập bằng Google',
+    `Tạo ${new Date(u.created * 1000).toLocaleDateString('vi')}`,
+    u.email === me.email && 'đây là bạn',
+  ].filter(Boolean).join(' · ')));
+  row.append(info,
+    act('Đổi tên', '', async () => {
+      const account = prompt('Tên tài khoản mới (3 đến 32 ký tự: chữ thường, số và . _ -)', u.account || '');
+      if (account) await post('/api/dashboard/user', { email: u.email, role: 'rename', account });
+    }),
+    act(admin ? 'Bỏ quyền admin' : 'Đặt làm admin', '', () => post('/api/dashboard/user', { email: u.email, role: admin ? 'user' : 'admin' })),
+    act('Xoá', '', async () => { if (confirm(`Xoá tài khoản ${u.email}? Không hoàn tác được.`)) await post('/api/dashboard/user', { email: u.email, role: 'delete' }); }));
+  return row;
+}
+
+function buildForm() {
+  const form = $('settings'), groups = {};
+  form.replaceChildren();
+  for (const s of data.settings) {
+    if (!groups[s.group]) {
+      groups[s.group] = el('fieldset');
+      groups[s.group].append(el('legend', '', s.group));
+      form.append(groups[s.group]);
+    }
+    const field = el('label', 'field'), input = el('input');
+    input.type = 'number';
+    input.name = s.key;
+    input.step = 'any';
+    input.min = s.min;
+    input.max = s.max;
+    input.placeholder = s.default;
+    input.value = s.value ?? '';
+    input.title = `Từ ${s.min} đến ${s.max}, mặc định ${s.default}`;
+    field.append(el('span', '', s.label), input, el('span', 'muted', s.unit));
+    groups[s.group].append(field);
+  }
+  const save = el('div', 'save'), submit = el('button', 'primary', 'Lưu thông số'), note = el('span', 'muted');
+  note.id = 'saved';
+  save.append(submit, note);
+  form.append(save);
+  formBuilt = true;
+}
+
+async function post(url, body) {
+  const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!response.ok) alert((await response.json().catch(() => ({}))).detail || `Lỗi ${response.status}`);
+  return response.ok;
+}
+
+const LIVE_SECONDS = 10, LOG_SECONDS = 30;
+let lastLogs = 0;
+
+function renderLive() {
+  const { ios, play } = data.stores;
+  $('tiles').replaceChildren(
+    tile('App Store đã thấy', num(ios.seen), `${num(ios.fetched)} app đã lấy chi tiết`),
+    tile('Google Play đã thấy', num(play.seen), `${num(play.fetched)} app đã lấy chi tiết`),
+    tile('Lookup App Store trong 1 giờ qua', num(ios.fetched_hour), `khoảng ${num(ios.fetched_hour * 24)} app mỗi ngày`),
+    tile('Chi tiết Google Play trong 1 giờ qua', num(play.fetched_hour), `khoảng ${num(play.fetched_hour * 24)} app mỗi ngày`),
+    tile('App mới chờ lấy chi tiết', num(ios.queue_new + play.queue_new), `App Store ${num(ios.queue_new)} · Google Play ${num(play.queue_new)}`),
+    tile('Dung lượng DB', bytes(data.db_bytes), `ổ đĩa còn trống ${bytes(data.disk_free)}`),
+  );
+  $('crawlers').replaceChildren(...data.crawlers.map(crawlerCard));
+  showAppbrain();
+}
+
+function renderConfig() {
+  $('auth').replaceChildren(...Object.entries(data.auth).map(authRow));
+  $('keys').replaceChildren(...(data.keys.length ? data.keys.map(keyRow) : [el('p', 'muted', 'Chưa có key nào.')]));
+  if (found && data.tracked.some(t => t.store === found.store && t.app_id === found.app_id)) found = null;
+  $('found').replaceChildren(...(found ? [appRow(found)] : []));
+  $('tracked').replaceChildren(...(data.tracked.length ? data.tracked.map(appRow) : [el('p', 'muted', 'Chưa theo dõi app nào.')]));
+  $('users').replaceChildren(...data.users.map(userRow));
+  if (!formBuilt) buildForm();
+}
+
+function renderLogs() {
+  const stamp = line => line.slice(0, 24);
+  const lines = Object.values(data.logs).flat().sort((a, b) => stamp(a) < stamp(b) ? -1 : stamp(a) > stamp(b) ? 1 : 0).slice(-80);
+  $('logs').textContent = lines.join('\n') || 'Không đọc được log trên máy này.';
+}
+
+async function refresh(part) {
+  // no part: everything (first load, after a change). The timer asks only for `live`, the log every LOG_SECONDS, and nothing while the tab is hidden.
+  try {
+    data = { ...data, ...await (await fetch('/api/dashboard' + (part ? '?part=' + part : ''))).json() };
+  } catch {
+    $('stamp').textContent = 'Mất kết nối tới server';
+    return;
+  }
+  if (!part || part === 'live') renderLive();
+  if (!part || part === 'config') renderConfig();
+  if (!part || part === 'logs') renderLogs();
+  $('stamp').textContent = `Cập nhật lúc ${new Date().toLocaleTimeString('vi')}` + (PAGE === 'crawl' ? ` · tự làm mới mỗi ${LIVE_SECONDS} giây khi tab đang mở` : '');
+}
+
+async function tick() {
+  if (document.hidden) return;
+  await refresh('live');
+  if (Date.now() - lastLogs > LOG_SECONDS * 1000) {
+    lastLogs = Date.now();
+    await refresh('logs');
+  }
+}
+
+$('settings').addEventListener('submit', async e => {
+  e.preventDefault();
+  const values = {};
+  for (const input of e.target.querySelectorAll('input')) values[input.name] = input.value === '' ? null : Number(input.value);
+  if (!await post('/api/dashboard/settings', { values })) return;
+  formBuilt = false;
+  await refresh();
+  $('saved').textContent = `Đã lưu lúc ${new Date().toLocaleTimeString('vi')}`;
+});
+$('abform').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await saveAppbrain()) abShow('Đã lưu cấu hình.');
+});
+$('ab_check').addEventListener('click', async () => {
+  const pkg = $('ab_pkg').value.trim();
+  if (!pkg) return abShow('Nhập một package vào ô bên cạnh nút Check.');
+  if (!$('abform').reportValidity() || !await saveAppbrain()) return;
+  abShow('Đang gọi…');
+  const response = await fetch('/api/dashboard/appbrain/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pkg }) });
+  const r = await response.json().catch(() => ({}));
+  if (!response.ok) return abShow(r.detail || `Lỗi ${response.status}`);
+  if (!r.ok) return abShow('Lỗi: ' + r.error);
+  if (!r.found) return abShow('Gọi được, nhưng API trả 404: chưa có số liệu cho app này.');
+  abShow([`Gọi được. ${r.approximate ? 'Số liệu ước lượng.' : ''}`, `${r.downloads_points} điểm tổng lượt tải, mới nhất ${r.latest_downloads?.[0]}: ${num(r.latest_downloads?.[1])}`,
+    `${r.per_day_points} điểm lượt tải mỗi ngày, mới nhất ${r.latest_per_day?.[0]}: ${num(r.latest_per_day?.[1])}`, 'Check không lưu số liệu.'].join('\n'));
+});
+$('ab_start').addEventListener('click', async () => {
+  if (!$('abform').reportValidity() || !await saveAppbrain()) return;
+  await post('/api/dashboard/appbrain/start', {});
+  abShow('Đã bắt đầu. Crawler sẽ dừng khi gặp lỗi và ghi lý do ở dòng trạng thái.');
+  await refresh();
+});
+$('ab_stop').addEventListener('click', async () => {
+  await post('/api/dashboard/appbrain/stop', {});
+  await refresh();
+});
+$('keyform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const response = await fetch('/api/dashboard/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: $('keyname').value }) });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) return alert(body.detail || `Lỗi ${response.status}`);
+  $('keyname').value = '';
+  await refresh();
+});
+$('lookup').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('find').disabled = true;
+  const response = await fetch('/api/dashboard/lookup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: $('link').value }) });
+  const body = await response.json().catch(() => ({}));
+  $('find').disabled = false;
+  found = response.ok ? body : null;
+  if (response.ok) $('link').value = '';
+  await refresh();
+  if (!response.ok) $('found').replaceChildren(el('p', 'muted', body.detail || `Lỗi ${response.status}`));
+});
+const DATA_FIELDS = [
+  ['title', 'Tên', 'text'], ['developer', 'Nhà phát hành', 'text'], ['developer_id', 'ID nhà phát hành', 'text'], ['genre', 'Thể loại', 'text'],
+  ['icon', 'Link icon', 'text'], ['released', 'Ngày phát hành', 'date'], ['updated', 'Ngày cập nhật', 'date'],
+  ['version', 'Phiên bản', 'text'], ['rating', 'Điểm đánh giá', 'number'], ['ratings', 'Số lượt đánh giá', 'number'],
+  ['price', 'Giá (0 là miễn phí, để trống là chưa biết)', 'number'], ['video', 'Link video YouTube (hiện nếu có)', 'text'], ['cc', 'Quốc gia đọc dữ liệu (2 chữ)', 'text'],
+];
+const DATA_FACTS = [['store', 'Store'], ['app_id', 'ID'], ['first_seen', 'Lần đầu thấy', true], ['fetched', 'Lần đọc gần nhất', true], ['ab_fetched', 'Lần đọc AppBrain', true], ['n_countries', 'Số quốc gia']];
+let dataPage = 0;
+
+async function searchData(more) {
+  dataPage = more ? dataPage + 1 : 0;
+  const params = new URLSearchParams({ q: $('data_q').value.trim(), store: $('data_store').value, page: dataPage });
+  const response = await fetch('/api/dashboard/data?' + params);
+  const rows = response.ok ? await response.json() : [];
+  if (!more) $('data_list').replaceChildren();
+  if (!rows.length && !more) $('data_list').append(el('p', 'muted', response.ok ? 'Không tìm thấy app nào.' : 'Không tìm được, thử lại sau.'));
+  for (const a of rows) {
+    const row = el('div', 'row'), icon = el('button', 'icon'), pic = el('img'), info = el('div', 'grow'), open = el('button', '', 'Xem và sửa');
+    pic.alt = '';
+    pic.loading = 'lazy';
+    pic.referrerPolicy = 'no-referrer';
+    if (a.icon) pic.src = a.store === 'play' ? a.icon + '=s96-rw' : a.icon;
+    icon.type = 'button';
+    icon.title = 'Xem app như ở Danh sách app';
+    icon.setAttribute('aria-label', `Xem ${a.title || a.app_id}`);
+    icon.append(pic);
+    icon.addEventListener('click', () => viewApp(a));
+    info.append(el('b', '', a.title || a.app_id), el('div', 'muted', `${a.store === 'ios' ? 'App Store' : 'Google Play'} · ${a.developer || '–'} · ${a.genre || '–'} · ${a.app_id}`));
+    open.type = 'button';
+    open.addEventListener('click', () => openData(a.store, a.app_id));
+    row.append(icon, info, el('span', 'muted', a.installs != null ? `${num(a.installs)} lượt tải` : ''), open);
+    $('data_list').append(row);
+  }
+  $('data_more').hidden = rows.length < 50;
+}
+
+let editDirty = () => false;
+
+let viewTimer = 0;
+
+function showView() {
+  clearTimeout(viewTimer);
+  if (!$('view_frame').open) $('view_frame').showModal();
+}
+
+function viewApp(a) {
+  // the same popup as in the app list, shown by that page itself inside a frame. The frame stays hidden while its page loads and is shown when that
+  // page says the popup is up (or after a few seconds, so a click always gets an answer): no blank frame flashes in between
+  $('view_iframe').src = `/?view=${a.store}/${encodeURIComponent(a.app_id)}`;
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(showView, 5000);
+}
+
+function closeEditor() {
+  if (editDirty() && !confirm('Bỏ các thay đổi chưa lưu?')) return;
+  $('data_edit').close();
+}
+
+function closeView() {
+  clearTimeout(viewTimer);
+  $('view_frame').close();
+  $('view_iframe').src = 'about:blank';
+}
+
+$('view_frame').addEventListener('close', () => { $('view_iframe').src = 'about:blank'; });
+window.addEventListener('message', e => {
+  if (e.origin !== location.origin || e.source !== $('view_iframe').contentWindow) return;
+  if (e.data === 'view-ready') showView();
+  if (e.data === 'close-view') closeView();
+});
+$('data_edit').addEventListener('cancel', e => { if (editDirty() && !confirm('Bỏ các thay đổi chưa lưu?')) e.preventDefault(); });
+$('data_edit').addEventListener('close', () => { editDirty = () => false; });
+$('data_edit').addEventListener('click', e => {
+  const box = $('data_edit').getBoundingClientRect();
+  if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) closeEditor();
+});
+
+async function openData(store, id, message) {
+  const response = await fetch(`/api/dashboard/data/${store}/${encodeURIComponent(id)}`);
+  if (!response.ok) { alert('Không đọc được app này.'); return; }
+  const d = await response.json(), form = el('form', 'card'), grid = el('div', 'abform'), inputs = {}, hist = [];
+  form.append(el('h3', '', d.app.title || d.app.app_id));
+  form.append(el('div', 'muted', DATA_FACTS.map(([key, label, time]) => `${label}: ${time ? clock(d.app[key]) : d.app[key] ?? '–'}`).join(' · ')
+    + ` · ${d.tracked ? 'Đang theo dõi' : 'Không theo dõi'}` + (d.countries.length ? ` · có mặt ở ${d.countries.length} quốc gia` : '')));
+  for (const [key, label, kind] of DATA_FIELDS) {
+    const field = el('label', '', label), input = el('input');
+    input.type = kind === 'number' ? 'number' : 'text';
+    if (input.type === 'number') input.step = 'any';
+    if (kind === 'date') input.placeholder = 'YYYY-MM-DD';
+    input.value = d.app[key] ?? '';
+    inputs[key] = input;
+    field.append(input);
+    grid.append(field);
+  }
+  form.append(grid);
+  if (d.history.length) {
+    const table = el('table', 'hist'), head = el('tr');
+    for (const text of ['Ngày', 'Lượt tải', 'Tăng mỗi ngày (tự tính)']) head.append(el('th', '', text));
+    table.append(head);
+    const rates = () => hist.forEach((r, i) => {
+      const next = hist.slice(i + 1).find(x => x.installs.value !== ''), now = r.installs.value;
+      r.rate.textContent = now !== '' && next ? signed((+now - +next.installs.value) / Math.max((new Date(r.h.day) - new Date(next.h.day)) / 864e5, 1)) : '–';
+    });
+    for (const h of d.history) {
+      const tr = el('tr'), installs = el('input'), rate = el('td');
+      installs.type = 'number';
+      installs.step = 'any';
+      installs.value = h.installs ?? '';
+      installs.addEventListener('input', rates);
+      const cell = el('td');
+      cell.append(installs);
+      tr.append(el('td', '', h.day), cell, rate);
+      table.append(tr);
+      hist.push({ h, installs, rate });
+    }
+    rates();
+    const wrap = el('div', 'hist-wrap');
+    wrap.append(table);
+    form.append(el('h3', '', `Lịch sử lượt tải (${d.history.length} ngày gần nhất)`), wrap);
+  }
+  const bar = el('div', 'save'), save = el('button', 'primary', 'Lưu thay đổi'), status = el('span', 'muted', message || '');
+  save.type = 'submit';
+  bar.append(save, status);
+  form.append(bar);
+  const diff = () => {
+    const fields = {};
+    for (const [key] of DATA_FIELDS) if (inputs[key].value.trim() !== String(d.app[key] ?? '')) fields[key] = inputs[key].value;
+    const history = hist.filter(r => r.installs.value !== String(r.h.installs ?? '')).map(r => ({ day: r.h.day, installs: r.installs.value }));
+    return { fields, history };
+  };
+  editDirty = () => { const c = diff(); return Object.keys(c.fields).length + c.history.length > 0; };
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const { fields, history } = diff();
+    if (!Object.keys(fields).length && !history.length) { status.textContent = 'Chưa có thay đổi nào'; return; }
+    save.disabled = true;
+    const result = await fetch(`/api/dashboard/data/${store}/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields, history }) });
+    const body = await result.json().catch(() => ({}));
+    save.disabled = false;
+    if (!result.ok) { status.textContent = body.detail || `Lỗi ${result.status}`; return; }
+    await openData(store, id, `Đã lưu ${Object.keys(fields).length} ô và ${history.length} dòng lịch sử`);
+    searchData(false);
+  });
+  const x = el('button', 'x', '✕');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Đóng');
+  x.addEventListener('click', closeEditor);
+  $('data_edit').replaceChildren(x, form);
+  if (!$('data_edit').open) $('data_edit').showModal();
+}
+
+$('dataform').addEventListener('submit', e => { e.preventDefault(); searchData(false); });
+$('data_more').addEventListener('click', () => searchData(true));
+fetch('/api/me').then(r => r.json()).then(user => { me = user; $('me').textContent = me.account || me.email || ''; });
+$('logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); try { localStorage.removeItem('session'); } catch {} location.href = '/login'; });
+document.title = `${PAGES[PAGE]} · Dashboard`;
+document.querySelector(`nav a[href="/dashboard/${PAGE}"]`).setAttribute('aria-current', 'page');
+for (const node of document.querySelectorAll('[data-page]')) node.hidden = !node.dataset.page.split(' ').includes(PAGE);
+if (PAGE === 'data') {
+  $('stamp').textContent = '';
+  searchData(false);
+} else {
+  refresh().then(() => { lastLogs = Date.now(); });
+  if (PAGE === 'crawl') {
+    setInterval(tick, LIVE_SECONDS * 1000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  }
+}
+</script>
+</body>
+</html>

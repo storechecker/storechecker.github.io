@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<script>window.API_BASE = "https://149-118-54-36.sslip.io";</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f7, #111318);
+    --card: light-dark(#fff, #1b1e25);
+    --line: light-dark(#dfe2e8, #2c313c);
+    --text: light-dark(#16181d, #e8eaf0);
+    --muted: light-dark(#6a7080, #969cab);
+    --accent: light-dark(#1f6feb, #6ea8ff);
+    --critical: light-dark(#c62828, #ff8a80);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  form { width: min(380px, 100%); display: grid; gap: 12px; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  label { display: grid; gap: 4px; }
+  label span { color: var(--muted); font-size: 12px; }
+  #google { justify-self: center; min-height: 44px; }
+  #privacy { color: var(--muted); font-size: 12px; }
+  input, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; }
+  input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { cursor: pointer; }
+  button[type=submit] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  #toggle { border: 0; padding: 0; background: none; color: var(--accent); justify-self: start; }
+  #error { color: var(--critical); margin: 0; min-height: 1.45em; }
+</style>
+</head>
+<body>
+<form id="form">
+  <img class="logo" src="/favicon.svg" alt="" width="40" height="40">
+  <h1 id="title">Đăng nhập</h1>
+  <label id="login_row"><span>Tài khoản hoặc email</span><input id="login" autocomplete="username" autocapitalize="none" required autofocus></label>
+  <label id="account_row" hidden><span>Tên tài khoản</span><input id="account" autocomplete="username" autocapitalize="none" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,31}" title="3 đến 32 ký tự: chữ, số và . _ -"></label>
+  <label id="email_row" hidden><span>Email</span><input id="email" type="email" autocomplete="email"></label>
+  <label><span>Mật khẩu</span><input id="password" type="password" autocomplete="current-password" required></label>
+  <label id="code_row" hidden><span>Mã giới thiệu</span><input id="code" type="password" autocomplete="off"></label>
+  <p id="error" role="alert"></p>
+  <button type="submit" id="submit">Đăng nhập</button>
+  <div id="google" hidden></div>
+  <button type="button" id="toggle" hidden>Tạo tài khoản mới</button>
+  <a id="privacy" href="/privacy">Chính sách quyền riêng tư</a>
+</form>
+<script>
+const $ = id => document.getElementById(id);
+const API_BASE = window.API_BASE || '';
+const plainFetch = window.fetch;
+window.fetch = (url, options) => plainFetch(API_BASE && typeof url === 'string' && url.startsWith('/api/') ? API_BASE + url : url, options);
+let creating = false;
+
+async function send(url, body) {
+  $('submit').disabled = true;
+  $('error').textContent = '';
+  try {
+    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (response.ok) {
+      const body = await response.json().catch(() => ({}));
+      if (API_BASE && body.token) try { localStorage.setItem('session', body.token); } catch {}
+      return location.replace('/');
+    }
+    const detail = (await response.json()).detail;
+    $('error').textContent = typeof detail === 'string' ? detail : 'Thông tin nhập chưa hợp lệ.';
+  } catch {
+    $('error').textContent = 'Không kết nối được tới server.';
+  }
+  $('submit').disabled = false;
+}
+
+$('toggle').addEventListener('click', () => {
+  creating = !creating;
+  $('title').textContent = $('submit').textContent = creating ? 'Tạo tài khoản' : 'Đăng nhập';
+  $('toggle').textContent = creating ? 'Đã có tài khoản, đăng nhập' : 'Tạo tài khoản mới';
+  $('login_row').hidden = creating;
+  $('login').required = !creating;
+  for (const id of ['account', 'email', 'code']) {
+    $(id + '_row').hidden = !creating;
+    $(id).required = creating;
+  }
+  $('password').autocomplete = creating ? 'new-password' : 'current-password';
+  $('password').minLength = creating ? 8 : 0;
+  $('error').textContent = '';
+  (creating ? $('account') : $('login')).focus();
+});
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  if (creating) send('/api/register', { account: $('account').value, email: $('email').value, password: $('password').value, code: $('code').value });
+  else send('/api/login', { login: $('login').value, password: $('password').value });
+});
+
+fetch('/api/config').then(r => r.json()).then(config => {
+  $('toggle').hidden = !config.register;
+  if (!config.google) return;
+  const script = document.createElement('script');
+  script.src = 'https://accounts.google.com/gsi/client';
+  script.onload = () => {
+    google.accounts.id.initialize({ client_id: config.google, callback: r => send('/api/google', { credential: r.credential, code: $('code').value }) });
+    google.accounts.id.renderButton($('google'), { theme: 'outline', size: 'large', text: 'continue_with', width: Math.min(330, $('form').clientWidth - 50) });
+    $('google').hidden = false;
+  };
+  document.head.append(script);
+});
+</script>
+</body>
+</html>

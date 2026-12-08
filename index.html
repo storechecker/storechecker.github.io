@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<script>window.API_BASE = "https://149-118-54-36.sslip.io";</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App mới trên store</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f4f5f7, #111318);
+    --card: light-dark(#fff, #1b1e25);
+    --line: light-dark(#dfe2e8, #2c313c);
+    --text: light-dark(#16181d, #e8eaf0);
+    --muted: light-dark(#6a7080, #969cab);
+    --accent: light-dark(#1f6feb, #6ea8ff);
+    --ios: light-dark(#0a6cff, #62a0ff);
+    --play: light-dark(#0b8043, #4cc38a);
+    --bar: light-dark(#1f6feb, #4d8fe8);
+    --vel: light-dark(#d9730d, #d27a1e);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 1; background: var(--bg); border-bottom: 1px solid var(--line); padding: 12px 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 1400px; margin: 0 auto; }
+  h1 { font-size: 17px; margin: 0 12px 0 0; }
+  .logo { vertical-align: -4px; margin-right: 8px; }
+  #devbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; font-size: 16px; }
+  #devbar span { color: var(--muted); font-size: 13px; }
+  #devbar a { color: var(--accent); font-size: 13px; text-decoration: none; margin-left: 6px; }
+  #summary { display: flex; align-items: center; gap: 8px; min-height: 22px; margin: 0 0 12px; color: var(--muted); }
+  .spinner { flex: none; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  .tabs { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .tabs button { border: 0; border-radius: 0; background: var(--card); }
+  .tabs button[aria-pressed=true] { background: var(--accent); color: #fff; }
+  .multi { position: relative; }
+  .multi summary { cursor: pointer; list-style: none; white-space: nowrap; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .multi summary::-webkit-details-marker { display: none; }
+  .multi summary::after { content: " ▾"; }
+  .multi > div { position: absolute; z-index: 2; top: 100%; left: 0; margin-top: 4px; max-height: 320px; overflow: auto; min-width: 220px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
+  .multi label { display: flex; gap: 8px; align-items: center; padding: 4px 6px; cursor: pointer; white-space: nowrap; }
+  select, input, button { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  button { cursor: pointer; }
+  input[type=search] { flex: 1 1 180px; min-width: 140px; }
+  input[type=number] { width: 150px; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .day { grid-column: 1 / -1; margin: 14px 0 2px; font-size: 15px; display: flex; align-items: baseline; gap: 8px; }
+  .day:first-child { margin-top: 0; }
+  .day small { color: var(--muted); font-weight: 400; }
+  .app { display: flex; gap: 12px; padding: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+  .icon { flex: none; padding: 0; border: 0; background: none; border-radius: 12px; height: 56px; }
+  .icon img, .head img { width: 56px; height: 56px; border-radius: 12px; background: var(--line); display: block; }
+  .icon:hover img, .icon:focus-visible img { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .info { min-width: 0; flex: 1; }
+  .info a { color: inherit; font-weight: 600; text-decoration: none; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .info a:hover { color: var(--accent); }
+  .info a.dev, .head a.dev { color: var(--muted); font-weight: 400; text-decoration: none; display: block; }
+  .info a.dev:hover, .head a.dev:hover { color: var(--accent); text-decoration: underline; }
+  .bar > a { color: var(--accent); text-decoration: none; }
+  .me { color: var(--muted); font-size: 12px; }
+  .dev, .dates { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dates { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+  .chips span { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+  .chips .store { display: inline-flex; align-items: center; padding: 2px 6px; }
+  .chips svg { display: block; width: 14px; height: 14px; fill: currentColor; }
+  .chips .ios { color: var(--ios); border-color: currentColor; }
+  .chips .play, .chips .up { color: var(--play); border-color: currentColor; }
+  .chips .down { color: light-dark(#c62828, #ff8a80); border-color: currentColor; }
+  dialog table { border-collapse: collapse; font-variant-numeric: tabular-nums; color: var(--text); margin-top: 8px; }
+  .chart { position: relative; margin: 6px 0 4px; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .chart text.value { fill: var(--text); font-weight: 600; }
+  .chart .grid { stroke: var(--line); }
+  .chart .zero { stroke: var(--muted); }
+  .chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .line.a, .legend .key.a, .tip .key.a { stroke: var(--bar); background: var(--bar); }
+  .chart .line.b, .legend .key.b, .tip .key.b { stroke: var(--vel); background: var(--vel); }
+  .chart .dot { stroke: var(--card); stroke-width: 2; }
+  .chart .dot.a { fill: var(--bar); }
+  .chart .dot.b { fill: var(--vel); }
+  .chart .cross { stroke: var(--muted); stroke-width: 1; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .legend span, .tip span { display: flex; align-items: center; gap: 6px; }
+  .key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; flex: none; }
+  .tip { position: absolute; bottom: calc(100% - 16px); pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+  .tip b { display: block; font-size: 13px; color: var(--text); }
+  .tip span { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+  dialog th, dialog td { text-align: right; padding: 3px 14px 3px 0; border-bottom: 1px solid var(--line); }
+  dialog th { color: var(--muted); font-weight: 400; }
+  dialog th:first-child, dialog td:first-child { text-align: left; }
+  #more { display: block; margin: 16px auto; }
+  #status, #empty { color: var(--muted); text-align: center; font-size: 12px; margin: 16px 0; }
+  dialog { width: min(900px, 96vw); max-height: 92vh; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); }
+  dialog::backdrop { background: rgb(0 0 0 / .6); }
+  .head { display: flex; gap: 16px; align-items: flex-start; }
+  .head img { width: 96px; height: 96px; border-radius: 20px; flex: none; }
+  .head h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+  .head > div { flex: 1; min-width: 0; }
+  .head .dev { white-space: normal; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .actions a { color: #fff; background: var(--accent); border-radius: 8px; padding: 6px 12px; text-decoration: none; }
+  .actions a.alt { color: var(--text); background: none; border: 1px solid var(--line); }
+  #close { float: right; margin-left: 8px; }
+  .shots { display: flex; gap: 8px; overflow-x: auto; margin: 16px 0; padding-bottom: 6px; min-height: 40px; }
+  .shots img { height: 340px; border-radius: 10px; background: var(--line); display: block; }
+  .shots button { flex: none; padding: 0; border: 0; background: none; border-radius: 10px; cursor: zoom-in; }
+  .shots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .shots .video { flex: none; position: relative; height: 340px; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #000; }
+  .shots .video.clip { aspect-ratio: 9 / 16; }
+  .shots .video video { width: 100%; height: 100%; display: block; background: #000; object-fit: contain; }
+  .shots .video .start { position: absolute; top: 0; left: 0; }
+  body.embed header, body.embed main { display: none; }
+  body.embed { background: transparent; }
+  body.embed #detail::backdrop { background: transparent; }
+  .shots .video .note { color: #fff; padding: 12px; font-size: 13px; }
+  .shots .video button, .shots .video iframe { width: 100%; height: 100%; border: 0; display: block; }
+  .shots .video button { position: relative; cursor: pointer; }
+  .shots .video img { width: 100%; height: 100%; object-fit: cover; }
+  .shots .video .play { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; background: rgb(0 0 0 / .65); color: #fff; display: grid; place-items: center; font-size: 26px; }
+  #viewer { width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; padding: 0; border: 0; border-radius: 0; background: rgb(0 0 0 / .92); color: #fff; }
+  #viewer[open] { display: flex; align-items: center; justify-content: center; }
+  #big { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #viewer button { position: absolute; background: rgb(0 0 0 / .55); color: #fff; border-color: rgb(255 255 255 / .4); font-size: 22px; line-height: 1; padding: 10px 14px; }
+  #prev { left: 12px; top: 50%; transform: translateY(-50%); }
+  #next { right: 12px; top: 50%; transform: translateY(-50%); }
+  #shut { right: 12px; top: 12px; }
+  #count { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgb(0 0 0 / .55); padding: 2px 10px; border-radius: 99px; font-size: 12px; }
+  dialog h3 { font-size: 14px; margin: 16px 0 4px; }
+  .text { white-space: pre-line; overflow-wrap: anywhere; margin: 0; }
+  dialog details { margin-top: 12px; color: var(--muted); }
+  dialog summary { cursor: pointer; color: var(--text); }
+  @media (max-width: 600px) { .shots img, .shots .video { height: 240px; } dialog { padding: 14px; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1><img class="logo" src="/favicon.svg" alt="" width="22" height="22">App mới trên store</h1>
+    <div class="tabs">
+      <button data-sort="released" aria-pressed="true">Mới phát hành</button>
+      <button data-sort="updated" aria-pressed="false">Mới cập nhật</button>
+      <button data-sort="trending" aria-pressed="false" title="Tốc độ tăng lượt tải mỗi ngày so với tổng lượt tải">Trending</button>
+      <button data-sort="grow" aria-pressed="false" title="Nhiều lượt tải mới mỗi ngày nhất">Top tăng</button>
+      <button data-sort="popular" aria-pressed="false" title="Nhiều lượt tải nhất">Phổ biến</button>
+    </div>
+    <select id="store" aria-label="Store">
+      <option value="">Cả hai store</option><option value="ios">App Store</option><option value="play">Google Play</option>
+    </select>
+    <select id="kind" aria-label="Loại">
+      <option value="">Game và app</option><option value="game">Chỉ game</option><option value="app">Chỉ app</option>
+    </select>
+    <select id="country" aria-label="Quốc gia"><option value="">Mọi quốc gia</option></select>
+    <details id="genrebox" class="multi"><summary id="genre_label">Mọi thể loại</summary><div id="genre_list"></div></details>
+    <input id="genre" type="hidden">
+    <input id="max_countries" type="number" min="1" max="300" placeholder="Tối đa số quốc gia" aria-label="Tối đa số quốc gia">
+    <input id="q" type="search" placeholder="Tìm theo tên, package, bundle ID hoặc nhà phát hành" aria-label="Tìm theo tên, package, bundle ID hoặc nhà phát hành">
+    <input id="dev" type="hidden">
+    <a id="dash" href="/dashboard" hidden>Dashboard</a>
+    <span id="me" class="me"></span>
+    <button id="logout" type="button">Đăng xuất</button>
+  </div>
+</header>
+<main>
+  <p id="devbar" hidden><span>Nhà phát hành</span><b id="devname"></b><a href="/">✕ Xem tất cả app</a></p>
+  <p id="summary" role="status"><span id="spinner" class="spinner" hidden></span><span id="found"></span></p>
+  <div id="grid"></div>
+  <p id="empty" hidden>Chưa có app nào khớp bộ lọc.</p>
+  <button id="more" hidden>Tải thêm</button>
+  <p id="status"></p>
+</main>
+<dialog id="detail"></dialog>
+<dialog id="viewer" aria-label="Ảnh chụp màn hình">
+  <button id="prev" type="button" aria-label="Ảnh trước">‹</button>
+  <img id="big" alt="">
+  <button id="next" type="button" aria-label="Ảnh sau">›</button>
+  <span id="count"></span>
+  <button id="shut" type="button" aria-label="Đóng">✕</button>
+</dialog>
+<script>
+const API_BASE = window.API_BASE || '';
+const sessionToken = () => { try { return localStorage.getItem('session') || ''; } catch { return ''; } };
+const rawFetch = window.fetch;
+window.fetch = async (url, options = {}) => {
+  // on the static site the pages come from github.io and the API from the server: the address is completed here, and the login travels in a header
+  if (API_BASE && typeof url === 'string' && url.startsWith('/api/')) {
+    url = API_BASE + url;
+    if (sessionToken()) options = { ...options, headers: { ...options.headers, 'X-Session': sessionToken() } };
+  }
+  const response = await rawFetch(url, options);
+  if (response.status === 401) location.href = '/login';
+  return response;
+};
+const $ = id => document.getElementById(id);
+const EMBED = new URLSearchParams(location.search).get('view');
+const FILTERS = ['store', 'kind', 'country', 'genre', 'max_countries', 'q', 'dev'];
+let genres = [];
+const regions = new Intl.DisplayNames(['vi'], { type: 'region' });
+const compact = Intl.NumberFormat('vi', { notation: 'compact' });
+const precise = Intl.NumberFormat('vi', { notation: 'compact', maximumFractionDigits: 3 });
+const STORES = {
+  ios: ['iOS · App Store', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>'],
+  play: ['Android · Google Play', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></svg>'],
+};
+let loading = false, counting = false, countId = 0;
+const CHARTS = { trending: 'Trending: lượt tải mỗi ngày so với tổng lượt tải', grow: 'Top tăng: nhiều lượt tải mới mỗi ngày nhất', popular: 'Phổ biến: nhiều lượt tải nhất' };
+let rank = 0, sort = 'released', page = 0, loadId = 0, lastDay = null, dayCount = null, opened = null, gallery = [], shot = 0;
+
+function regionName(cc) {
+  try { return regions.of(cc.toUpperCase()); } catch { return cc.toUpperCase(); }
+}
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function image(url, suffix) {
+  const img = el('img');
+  img.loading = 'lazy';
+  img.alt = '';
+  if (!/^https:\/\//.test(url || '')) return img;
+  const resizable = /googleusercontent\.com/.test(url);
+  img.src = resizable ? url + suffix : url;
+  if (resizable) img.onerror = () => { img.onerror = null; img.src = url; };
+  return img;
+}
+
+function storeUrl(a) {
+  return a.store === 'ios'
+    ? `https://apps.apple.com/${encodeURIComponent(a.cc || 'us')}/app/id${encodeURIComponent(a.app_id)}`
+    : `https://play.google.com/store/apps/details?id=${encodeURIComponent(a.app_id)}&gl=${encodeURIComponent(a.cc || 'us')}`;
+}
+
+function signed(n) {
+  return (n > 0 ? '+' : '') + Math.round(n).toLocaleString('vi');
+}
+
+function svg(tag, attrs, text) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const name in attrs) node.setAttribute(name, attrs[name]);
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function shortDay(day) {
+  return `${+day.slice(8)}/${+day.slice(5, 7)}`;
+}
+
+function niceStep(range, parts) {
+  const rough = (range || 1) / parts, power = 10 ** Math.floor(Math.log10(rough)), unit = rough / power;
+  return (unit > 5 ? 10 : unit > 2 ? 5 : unit > 1 ? 2 : 1) * power;
+}
+
+function historyChart(history, width) {
+  const asc = history.slice().reverse();
+  return dualChart(asc.filter(h => h.installs != null).map(h => ({ day: h.day, value: h.installs })),
+    asc.filter(h => h.per_day != null).map(h => ({ day: h.day, value: h.per_day })), width, 'lượt tải');
+}
+
+function dualChart(totals, velocities, width, unit) {
+  const rows = new Map();
+  for (const [name, list] of [['total', totals], ['vel', velocities]]) for (const p of list) {
+    const row = rows.get(p.day) || { day: p.day, ts: new Date(p.day).getTime() };
+    row[name] = p.value;
+    rows.set(p.day, row);
+  }
+  const all = [...rows.values()].sort((a, b) => a.ts - b.ts);
+  const left = 52, right = 52, top = 14, bottom = 22, height = 200, plot = width - left - right, parts = 4;
+  const tv = totals.length ? totals.map(p => p.value) : [0, 1], vv = velocities.map(p => p.value);
+  const lows = Math.min(...tv), highs = Math.max(...tv), step = niceStep(highs - lows, parts);
+  const minL = Math.floor(lows / step) * step, maxL = minL + step * parts;
+  const velStep = niceStep(Math.max(...vv, 1) - Math.min(...vv, 0), parts);
+  const minR = Math.floor(Math.min(...vv, 0) / velStep) * velStep, maxR = minR + velStep * parts;
+  const y = (value, min, max) => top + (max - value) / (max - min) * (height - top - bottom);
+  const t0 = all[0].ts, span = Math.max(all.at(-1).ts - t0, 864e5), x = ts => left + (ts - t0) / span * plot;
+  const wrap = el('div', 'chart'), tip = el('div', 'tip'), root = svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img' });
+  root.setAttribute('aria-label', `Biểu đồ đường ${unit} và tốc độ mỗi ngày từ ${all[0].day} đến ${all.at(-1).day}`);
+  for (let i = 0; i <= parts; i++) {
+    const gy = y(minL + step * i, minL, maxL);
+    root.append(svg('line', { class: 'grid', x1: left, x2: width - right, y1: gy, y2: gy }),
+      svg('text', { x: left - 6, y: gy + 4, 'text-anchor': 'end' }, precise.format(minL + step * i)),
+      svg('text', { x: width - right + 6, y: gy + 4 }, compact.format(minR + velStep * i)));
+  }
+  const line = (key, cls, min, max) => {
+    const points = all.filter(r => r[key] != null).map(r => [x(r.ts), y(r[key], min, max)]);
+    if (!points.length) return;
+    root.append(svg('path', { class: 'line ' + cls, d: points.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)},${py.toFixed(1)}`).join('') }),
+      svg('circle', { class: 'dot ' + cls, cx: points.at(-1)[0], cy: points.at(-1)[1], r: 4 }));
+  };
+  line('total', 'a', minL, maxL);
+  line('vel', 'b', minR, maxR);
+  root.append(svg('text', { x: left, y: height - 5 }, shortDay(all[0].day)), svg('text', { x: width - right, y: height - 5, 'text-anchor': 'end' }, shortDay(all.at(-1).day)));
+  const cross = svg('line', { class: 'cross', y1: top, y2: height - bottom });
+  cross.style.display = 'none';
+  root.append(cross);
+  const key = (cls, text) => { const row = el('span', '', ''); row.append(el('i', 'key ' + cls), document.createTextNode(text)); return row; };
+  const show = i => {
+    cross.style.display = i < 0 ? 'none' : '';
+    tip.hidden = i < 0;
+    if (i < 0) return;
+    const r = all[i];
+    cross.setAttribute('x1', x(r.ts));
+    cross.setAttribute('x2', x(r.ts));
+    tip.replaceChildren(el('b', '', new Date(r.day).toLocaleDateString('vi', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })),
+      ...(r.total != null ? [key('a', `Tổng ${Math.round(r.total).toLocaleString('vi')} ${unit}`)] : []),
+      ...(r.vel != null ? [key('b', `${signed(r.vel)} ${unit}/ngày`)] : []));
+    tip.style.left = `${Math.max(0, Math.min(wrap.clientWidth - tip.offsetWidth, x(r.ts) / width * wrap.clientWidth - tip.offsetWidth / 2))}px`;
+  };
+  tip.hidden = true;
+  root.addEventListener('pointermove', e => {
+    const box = root.getBoundingClientRect(), at = (e.clientX - box.left) / box.width * width;
+    let nearest = 0;
+    all.forEach((r, i) => { if (Math.abs(x(r.ts) - at) < Math.abs(x(all[nearest].ts) - at)) nearest = i; });
+    show(nearest);
+  });
+  root.addEventListener('pointerleave', () => show(-1));
+  const legend = el('div', 'legend');
+  legend.append(key('a', `Tổng ${unit} (trục trái)`), key('b', `${unit[0].toUpperCase() + unit.slice(1)} mỗi ngày (trục phải)`));
+  wrap.append(legend, root, tip);
+  return wrap;
+}
+
+function historyTable(history) {
+  const table = el('table'), head = el('tr');
+  head.append(el('th', '', 'Ngày'), el('th', '', 'Lượt tải'), el('th', '', 'Thay đổi mỗi ngày'));
+  table.append(head);
+  history.forEach((h, i) => {
+    const prev = history[i + 1], row = el('tr');
+    const days = prev ? (new Date(h.day) - new Date(prev.day)) / 864e5 : 0;
+    row.append(el('td', '', h.day), el('td', '', h.installs.toLocaleString('vi')), el('td', '', prev ? signed((h.installs - prev.installs) / days) : '–'));
+    table.append(row);
+  });
+  return table;
+}
+
+function chips(a) {
+  const node = el('div', 'chips'), store = el('span', 'store ' + a.store);
+  store.innerHTML = STORES[a.store][1];
+  store.title = STORES[a.store][0];
+  store.setAttribute('role', 'img');
+  store.setAttribute('aria-label', STORES[a.store][0]);
+  node.append(store, el('span', '', (a.is_game ? 'Game · ' : '') + (a.genre || '?')));
+  node.append(el('span', '', a.n_countries ? `${a.n_countries} quốc gia` : `Thấy ở ${regionName(a.cc || 'us')}`));
+  if (a.installs != null) node.append(el('span', '', `${compact.format(a.installs)} lượt tải`));
+  if (a.installs_daily != null) node.append(el('span', a.installs_daily > 0 ? 'up' : a.installs_daily < 0 ? 'down' : '', `${a.installs_daily > 0 ? '+' : ''}${compact.format(Math.round(a.installs_daily))}/ngày`));
+  if (a.ratings) node.append(el('span', '', `★ ${a.rating.toFixed(1)} (${compact.format(a.ratings)})`));
+  if (!a.free) node.append(el('span', '', 'Trả phí'));
+  return node;
+}
+
+function dates(a) {
+  return `Phát hành ${a.released || '?'} · Cập nhật ${a.updated || '?'}${a.version ? ' · v' + a.version : ''}`;
+}
+
+function card(a) {
+  const node = el('div', 'app'), info = el('div', 'info'), icon = el('button', 'icon');
+  icon.title = 'Xem chi tiết';
+  icon.setAttribute('aria-label', `Xem chi tiết ${a.title}`);
+  icon.append(image(a.icon, '=s128-rw'));
+  icon.addEventListener('click', () => openDetail(a));
+  const link = el('a', '', a.title);
+  link.href = storeUrl(a);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.title = a.title;
+  info.append(link, devLink(a), chips(a), el('div', 'dates', dates(a)));
+  node.append(icon, info);
+  return node;
+}
+
+function dayHeader(day) {
+  const node = el('h2', 'day', new Date(day + 'T00:00:00').toLocaleDateString('vi', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' }));
+  dayCount = el('small', '', '');
+  node.append(dayCount);
+  return node;
+}
+
+function showShot(i) {
+  shot = (i + gallery.length) % gallery.length;
+  const url = gallery[shot], img = el('img');
+  img.id = 'big';
+  img.alt = `Ảnh chụp màn hình ${shot + 1}`;
+  img.onerror = () => { img.onerror = null; img.src = url; };
+  img.src = /googleusercontent\.com/.test(url) ? url + '=h1600-rw' : url.replace(/\/\d+x\d+bb\.(\w+)$/, '/1600x1600bb.$1');
+  $('big').replaceWith(img);
+  $('count').textContent = `${shot + 1} / ${gallery.length}`;
+  $('prev').hidden = $('next').hidden = gallery.length < 2;
+}
+
+const POPUP = new Map();
+
+function remembered(key, seconds, make) {
+  // an app opened again within a few minutes is answered from here, without asking the server or the store again
+  const hit = POPUP.get(key);
+  if (hit && Date.now() - hit.at < seconds * 1000) return hit.value;
+  if (POPUP.size > 200) POPUP.clear();
+  const value = make().then(r => {
+    if (!r || !Object.keys(r).length) POPUP.delete(key);
+    return r;
+  });
+  POPUP.set(key, { at: Date.now(), value });
+  return value;
+}
+
+async function openDetail(a) {
+  const dialog = $('detail'), head = el('div', 'head'), side = el('div'), actions = el('div', 'actions');
+  const close = el('button', '', '✕'), shots = el('div', 'shots', 'Đang tải hình ảnh và mô tả…'), body = el('div');
+  close.id = 'close';
+  close.setAttribute('aria-label', 'Đóng');
+  close.addEventListener('click', () => { stopMedia(); dialog.close(); leave(); });
+  const link = el('a', '', a.store === 'ios' ? 'Mở trên App Store' : 'Mở trên Google Play');
+  link.href = storeUrl(a);
+  link.target = '_blank';
+  link.rel = 'noopener';
+  actions.append(link);
+  const title = el('h2', '', a.title);
+  side.append(title, devLink(a), chips(a), el('div', 'dates', dates(a)), actions);
+  head.append(image(a.icon, '=s256-rw'), side);
+  dialog.replaceChildren(close, head, shots, body);
+  dialog.showModal();
+  opened = a.store + a.app_id;
+  const get = part => remembered(`${a.store}/${a.app_id}/${part}`, part === 'db' ? 60 : 600,
+    () => fetch(`/api/app/${a.store}/${encodeURIComponent(a.app_id)}?part=${part}`).then(r => r.json()).catch(() => ({})));
+  const facts = el('div', 'dates', `ID: ${a.app_id}`), chart = el('div'), text = el('div'), places = el('div');
+  body.append(facts, el('h3', '', 'Lượt tải theo ngày'), chart, text, places);
+  const liveData = a.store === 'ios' ? remembered(`${a.store}/${a.app_id}/direct`, 600, () => iosLive(a, () => get('live'))) : get('live'), hlsData = a.store === 'ios' ? get('video') : Promise.resolve({});
+  const h = await get('db');
+  if (opened !== a.store + a.app_id) return;
+  const own = (h.history || []).filter(x => x.installs != null).slice(0, 30);
+  if ((h.history || []).length > 2) {
+    const box = el('details');
+    box.append(el('summary', '', 'Xem bảng số liệu'), historyTable(own));
+    chart.append(el('div', 'dates', 'Lượt tải và tốc độ tải mỗi ngày, tính giữa hai lần đọc liền nhau'),
+      historyChart(h.history, Math.max(320, body.clientWidth)), box);
+  } else if (own.length) chart.append(historyTable(own));
+  else chart.append(el('p', 'dates', a.store === 'ios' ? 'App Store không công bố số lượt tải.' : 'Chưa có số liệu, sẽ có sau lần crawl kế tiếp.'));
+  if ((h.countries || []).length) {
+    const box = el('details');
+    box.append(el('summary', '', `Có mặt ở ${h.countries.length} quốc gia`), el('p', 'text', h.countries.map(regionName).sort((x, y) => x.localeCompare(y, 'vi')).join(', ')));
+    places.append(box);
+  }
+  const d = await liveData;
+  if (opened !== a.store + a.app_id) return;
+  gallery = (d.screenshots || []).filter(url => /^https:\/\//.test(url));
+  shots.replaceChildren(...gallery.map((url, i) => {
+    const zoom = el('button');
+    zoom.type = 'button';
+    zoom.setAttribute('aria-label', `Xem ảnh ${i + 1} cỡ lớn`);
+    zoom.append(image(url, '=h680-rw'));
+    zoom.addEventListener('click', () => { $('viewer').showModal(); showShot(i); });
+    return zoom;
+  }));
+  // videos are added in front of the screenshots, none replaces another: the store's own, the one an admin entered, and (App Store) its preview
+  const clips = new Set();
+  for (const url of [d.video, h.stored_video]) {
+    const id = youtubeId(url || '');
+    if (id && !clips.has(id)) {
+      clips.add(id);
+      shots.append(videoSlide(id));
+    }
+  }
+  shots.prepend(...shots.querySelectorAll('.video'));
+  hlsData.then(({ hls }) => {
+    if (!hls || opened !== a.store + a.app_id || !/^https:\/\//.test(hls.url)) return;
+    if (!shots.childElementCount) shots.textContent = '';
+    shots.prepend(hlsSlide(hls));
+  });
+  if (!shots.childElementCount) shots.textContent = d.live ? 'App này không có ảnh chụp màn hình.' : 'Không lấy được dữ liệu trực tiếp từ store.';
+  const price = d.price || (d.price_value > 0 ? d.price_value : null);
+  facts.textContent = [price && `Giá: ${price}`, d.content_rating && `Độ tuổi: ${d.content_rating}`, `ID: ${a.app_id}`].filter(Boolean).join(' · ');
+  if (d.description) text.append(el('h3', '', 'Mô tả'), el('p', 'text', d.description));
+  if (d.whats_new) text.append(el('h3', '', 'Có gì mới'), el('p', 'text', d.whats_new));
+}
+
+function youtubeId(url) {
+  try {
+    const u = new URL(url), host = u.hostname.replace(/^(www|m|music)\./, '');
+    const id = host === 'youtu.be' ? u.pathname.slice(1) : host === 'youtube.com' || host === 'youtube-nocookie.com'
+      ? u.searchParams.get('v') || u.pathname.split('/').filter(Boolean).pop() : '';
+    return /^[\w-]{11}$/.test(id) ? id : '';
+  } catch {
+    return '';
+  }
+}
+
+const HLS_JS = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js';
+const HLS_SRI = 'sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni';
+
+function loadHls() {
+  // only fetched when someone plays an App Store video in a browser that cannot play HLS itself (everything except Safari)
+  if (window.Hls) return Promise.resolve(window.Hls);
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = HLS_JS;
+    script.integrity = HLS_SRI;
+    script.crossOrigin = 'anonymous';
+    script.onload = () => resolve(window.Hls);
+    script.onerror = reject;
+    document.head.append(script);
+  });
+}
+
+function hlsSlide(v) {
+  const slide = el('div', 'video clip'), video = el('video'), start = el('button', 'start');
+  if (v.aspect) slide.style.aspectRatio = String(v.aspect);
+  if (/^https:\/\//.test(v.poster || '')) video.poster = v.poster;
+  video.playsInline = true;
+  video.preload = 'none';
+  start.type = 'button';
+  start.setAttribute('aria-label', 'Phát video giới thiệu');
+  start.append(el('span', 'play', '▶'));
+  const failed = () => slide.replaceChildren(el('div', 'note', 'Trình duyệt này không phát được video của App Store.'));
+  const viaHls = async () => {
+    const Hls = await loadHls();
+    if (!Hls.isSupported()) throw new Error('no hls');
+    video._hls = new Hls();
+    video._hls.on(Hls.Events.ERROR, (event, data) => { if (data.fatal) failed(); });
+    video._hls.loadSource(v.url);
+    video._hls.attachMedia(video);
+  };
+  const native = () => {
+    if (!video.canPlayType('application/vnd.apple.mpegurl')) throw new Error('no hls');
+    video.src = v.url;
+  };
+  start.addEventListener('click', async () => {
+    start.remove();
+    video.controls = true;
+    try {
+      // Safari plays HLS itself; everywhere else hls.js is the player, and a browser that cannot run it (an iPhone) falls back to its own
+      if (/^((?!chrome|chromium|android|crios|fxios).)*safari/i.test(navigator.userAgent)) native();
+      else await viaHls().catch(native);
+      video.play().catch(() => {});
+    } catch (e) {
+      failed();
+    }
+  });
+  slide.append(video, start);
+  return slide;
+}
+
+async function iosLive(a, fallback) {
+  // the App Store lookup answers browsers directly (it allows cross-origin requests), so the server is only asked when that fails
+  try {
+    const r = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(a.app_id)}&country=${encodeURIComponent(a.cc || 'us')}&lang=en_us`);
+    const x = (await r.json()).results[0];
+    return { description: x.description, screenshots: x.screenshotUrls?.length ? x.screenshotUrls : x.ipadScreenshotUrls || [], whats_new: x.releaseNotes,
+      price: x.formattedPrice, content_rating: x.contentAdvisoryRating, live: true };
+  } catch {
+    return fallback();
+  }
+}
+
+function videoSlide(id) {
+  // the picture is shown first and the player is only loaded on a click, so opening an app costs nothing for a video nobody plays
+  const slide = el('div', 'video'), play = el('button'), thumb = el('img');
+  thumb.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  thumb.alt = '';
+  thumb.referrerPolicy = 'no-referrer';
+  play.type = 'button';
+  play.setAttribute('aria-label', 'Phát video giới thiệu');
+  play.append(thumb, el('span', 'play', '▶'));
+  play.addEventListener('click', () => {
+    const frame = el('iframe');
+    frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`;
+    frame.title = 'Video giới thiệu';
+    frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+    frame.allowFullscreen = true;
+    slide.replaceChildren(frame);
+  });
+  slide.append(play);
+  return slide;
+}
+
+function devLink(a) {
+  if (!a.developer_id) return el('div', 'dev', a.developer || '');
+  const link = el('a', 'dev', a.developer || a.developer_id);
+  link.href = `/?store=${a.store}&dev=${encodeURIComponent(a.developer_id)}`;
+  link.title = `Xem mọi app và game của ${a.developer || a.developer_id}`;
+  return link;
+}
+
+function spin() {
+  $('spinner').hidden = !loading && !counting;
+}
+
+async function countFound(params, q, dev) {
+  const id = ++countId;
+  counting = true;
+  $('found').textContent = 'Đang tìm…';
+  let text = 'Không đếm được số kết quả.';
+  try {
+    const response = await fetch('/api/apps?count=1&' + params);
+    if (response.ok) {
+      const found = await response.json();
+      const what = (q ? ` khớp “${q}”` : '') + (dev ? ' của nhà phát hành này' : '');
+      text = found.app + found.game
+        ? `${q ? 'Tìm thấy ' : ''}${found.more ? 'hơn ' : ''}${found.app.toLocaleString('vi')} app và ${found.game.toLocaleString('vi')} game${what}`
+        : `Không tìm thấy app hay game nào${what}`;
+    }
+  } catch {}
+  if (id !== countId) return;
+  counting = false;
+  $('found').textContent = text;
+  spin();
+}
+
+async function load(reset) {
+  const id = ++loadId, q = $('q').value.trim(), dev = $('dev').value, counted = q || dev;
+  if (reset) { page = 0; lastDay = null; $('grid').replaceChildren(); $('empty').hidden = true; }
+  const chart = sort in CHARTS, params = new URLSearchParams(chart ? { chart: sort, page } : { sort, page });
+  for (const id of chart ? ['kind', 'genre', 'country'] : FILTERS) if ($(id).value) params.set(id, $(id).value.trim());
+  if (reset) rank = 0;
+  $('more').disabled = true;
+  loading = true;
+  const counted_ = counted && !chart;
+  if (reset && counted_) countFound(params, q, dev);
+  if (reset && !counted_) { countId++; counting = false; }
+  if (!counted_) $('found').textContent = 'Đang tải…';
+  spin();
+  let rows = null, failed = 'Không tải được danh sách, thử lại sau.';
+  try {
+    const response = await fetch((chart ? '/api/charts?' : '/api/apps?') + params);
+    if (response.ok) rows = await response.json();
+    else failed = (await response.json()).detail || failed;
+  } catch {}
+  if (id !== loadId) return;
+  loading = false;
+  spin();
+  $('more').disabled = false;
+  if (!counted_ || !rows) $('found').textContent = rows ? (chart ? CHARTS[sort] + (params.get('country') ? ', app có mặt tại ' + regionName(params.get('country')) : '') + ' (chỉ Google Play, App Store không công bố lượt tải)' : '') : failed;
+  if (!rows) return;
+  if (dev && rows.length && !$('devname').textContent) {
+    $('devname').textContent = rows[0].developer || dev;
+    document.title = `${rows[0].developer || dev} · App mới trên store`;
+  }
+  for (const a of rows) {
+    if (chart) {
+      const node = card(a), tag = el('b', '', `#${++rank}`);
+      tag.style.cssText = 'flex:none;align-self:center;min-width:2.2em;color:var(--muted)';
+      node.prepend(tag);
+      $('grid').append(node);
+      continue;
+    }
+    if (a[sort] !== lastDay) {
+      lastDay = a[sort];
+      $('grid').append(dayHeader(lastDay));
+      dayCount.n = 0;
+    }
+    $('grid').append(card(a));
+    dayCount.textContent = `${++dayCount.n}${rows.length === 60 && a === rows[59] ? '+' : ''} app`;
+  }
+  $('more').hidden = rows.length < 60;
+  $('empty').hidden = $('grid').childElementCount > 0;
+}
+
+function fill(select, options) {
+  const value = select.value;
+  select.length = 1;
+  select.append(...options);
+  if (value && ![...select.options].some(o => o.value === value)) select.add(new Option(value, value));
+  select.value = value;
+}
+
+function genreLabel() {
+  const picked = $('genre').value.split(',').filter(Boolean);
+  $('genre_label').textContent = !picked.length ? 'Mọi thể loại' : picked.length <= 2 ? picked.join(', ') : `${picked.length} thể loại`;
+}
+
+function syncGenre() {
+  const picked = $('genre').value.split(',').filter(Boolean);
+  for (const g of picked) if (!genres.includes(g)) genres.push(g);
+  $('genre_list').replaceChildren(...genres.map(g => {
+    const box = el('input'), row = el('label');
+    box.type = 'checkbox';
+    box.value = g;
+    box.checked = picked.includes(g);
+    box.addEventListener('change', () => {
+      $('genre').value = [...$('genre_list').querySelectorAll('input:checked')].map(c => c.value).join(',');
+      genreLabel();
+      $('genre').dispatchEvent(new Event('change'));
+    });
+    row.append(box, document.createTextNode(g));
+    return row;
+  }));
+  genreLabel();
+}
+
+document.addEventListener('click', e => { if (!$('genrebox').contains(e.target)) $('genrebox').open = false; });
+
+function readUrl() {
+  const params = new URLSearchParams(location.search);
+  sort = ['updated', 'trending', 'grow', 'popular'].includes(params.get('sort')) ? params.get('sort') : 'released';
+  for (const tab of document.querySelectorAll('.tabs button')) tab.setAttribute('aria-pressed', tab.dataset.sort === sort);
+  for (const id of FILTERS) {
+    const value = params.get(id) || '';
+    if (value && $(id).tagName === 'SELECT' && ![...$(id).options].some(o => o.value === value)) $(id).add(new Option(value, value));
+    $(id).value = value;
+  }
+  syncGenre();
+  $('devbar').hidden = !$('dev').value;
+  $('store').disabled = !!$('dev').value;
+  $('devname').textContent = '';
+  document.title = 'App mới trên store';
+  for (const id of ['store', 'max_countries', 'q']) $(id).disabled = sort in CHARTS || (id === 'store' && !!$('dev').value);
+}
+
+function writeUrl() {
+  const params = new URLSearchParams();
+  if (sort !== 'released') params.set('sort', sort);
+  for (const id of FILTERS) if ($(id).value.trim()) params.set(id, $(id).value.trim());
+  const query = params.toString();
+  history.pushState(null, '', query ? '?' + query : location.pathname);
+}
+
+async function loadMeta() {
+  const meta = await (await fetch('/api/meta')).json();
+  fill($('country'), meta.countries.map(cc => new Option(`${regionName(cc)} (${cc.toUpperCase()})`, cc)).sort((a, b) => a.text.localeCompare(b.text, 'vi')));
+  genres = meta.genres.slice();
+  syncGenre();
+  $('status').textContent = meta.counts.map(c => `${c.store === 'ios' ? 'App Store' : 'Google Play'}: ${c.seen.toLocaleString('vi')} app đã thấy, ${c.detailed.toLocaleString('vi')} có chi tiết`).join(' · ')
+    + ` · Sitemap Play: ${meta.play_sitemap}`;
+}
+
+for (const id of FILTERS) $(id).addEventListener('change', () => { writeUrl(); load(true); });
+for (const tab of document.querySelectorAll('.tabs button')) tab.addEventListener('click', () => {
+  sort = tab.dataset.sort;
+  writeUrl();
+  readUrl();
+  load(true);
+});
+addEventListener('popstate', () => { readUrl(); load(true); });
+$('more').addEventListener('click', () => { page++; load(false); });
+$('detail').addEventListener('click', e => { if (e.target === $('detail')) { stopMedia(); $('detail').close(); leave(); } });
+function stopMedia() {
+  opened = null;
+  for (const frame of $('detail').querySelectorAll('iframe')) frame.remove();
+  for (const video of $('detail').querySelectorAll('video')) {
+    video.pause();
+    if (video._hls) video._hls.destroy();
+    video.removeAttribute('src');
+    video.load();
+  }
+}
+
+function leave() {
+  // inside the dashboard the popup lives in a frame: tell the page around it that the popup was closed
+  if (EMBED) parent.postMessage('close-view', location.origin);
+}
+
+$('detail').addEventListener('close', () => { stopMedia(); leave(); });
+$('prev').addEventListener('click', () => showShot(shot - 1));
+$('next').addEventListener('click', () => showShot(shot + 1));
+$('shut').addEventListener('click', () => $('viewer').close());
+$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) $('viewer').close(); });
+$('viewer').addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') showShot(shot - 1);
+  if (e.key === 'ArrowRight') showShot(shot + 1);
+});
+fetch('/api/me').then(r => r.json()).then(me => { $('me').textContent = me.account || me.email || ''; $('dash').hidden = me.role !== 'admin'; $('logout').textContent = me.email ? 'Đăng xuất' : 'Đăng nhập'; });
+$('logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); try { localStorage.removeItem('session'); } catch {} location.href = '/login'; });
+if (EMBED) {
+  document.body.classList.add('embed');
+  const [store, ...rest] = EMBED.split('/');
+  fetch(`/api/app/${store}/${encodeURIComponent(rest.join('/'))}?part=row`).then(r => r.ok ? r.json() : null).then(a => {
+    if (!a) return leave();
+    openDetail(a);
+    // the page around this frame keeps it hidden until the popup is on screen, so nothing blank is ever shown
+    requestAnimationFrame(() => requestAnimationFrame(() => parent.postMessage('view-ready', location.origin)));
+  });
+} else {
+  readUrl();
+  loadMeta();
+  load(true);
+}
+</script>
+</body>
+</html>

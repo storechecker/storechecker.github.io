@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>Đang tải…</title>
+</head>
+<body>
+<script>
+const path = location.pathname.replace(/\/+$/, '');
+const target = path.startsWith('/dashboard') ? '/dashboard.html' : { '/login': '/login.html', '/api-docs': '/api-docs.html', '/privacy': '/privacy.html' }[path] || '/index.html';
+fetch(target).then(r => r.text()).then(html => { document.open(); document.write(html); document.close(); });
+</script>
+</body>
+</html>
