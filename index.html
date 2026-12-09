@@ -67,7 +67,7 @@
   .bar > a { color: var(--accent); text-decoration: none; }
   .me { color: var(--muted); font-size: 12px; }
   .dev, .dates { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dates { font-size: 12px; font-variant-numeric: tabular-nums; }
+  .dates { white-space: pre; font-size: 12px; font-variant-numeric: tabular-nums; }
   .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
   .chips span { font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
   .chips .store { display: inline-flex; align-items: center; padding: 2px 6px; }
@@ -361,7 +361,8 @@ function chips(a) {
 }
 
 function dates(a) {
-  return `Phát hành ${a.released || '?'} · Cập nhật ${a.updated || '?'}${a.version ? ' · v' + a.version : ''}`;
+  return `Cập nhật ${a.updated || '?'}${a.version ? ' · v' + a.version : ''}
+Phát hành ${a.released || '?'}`;
 }
 
 function card(a) {
