@@ -183,14 +183,21 @@
   <p id="status"></p>
 </main>
 <footer>
-  <span>© <span id="year"></span> StoreChecker. Dữ liệu từ Google Play, App Store và AppBrain; thương hiệu và nội dung app thuộc chủ sở hữu tương ứng.</span>
+  <span>© 2026 StoreChecker</span>
   <nav>
     <a href="/privacy">Quyền riêng tư</a>
     <a href="/api-docs">API</a>
-    <a href="https://github.com/storechecker" target="_blank" rel="noopener">Liên hệ</a>
+    <a id="contact" href="#" hidden>Liên hệ</a>
   </nav>
 </footer>
-<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script>
+fetch('/api/config').then(r => r.json()).then(c => {
+  if (!c.contact) return;
+  const link = document.getElementById('contact');
+  link.href = 'mailto:' + c.contact;
+  link.hidden = false;
+}).catch(() => {});
+</script>
 <dialog id="detail"></dialog>
 <dialog id="viewer" aria-label="Ảnh chụp màn hình">
   <button id="prev" type="button" aria-label="Ảnh trước">‹</button>

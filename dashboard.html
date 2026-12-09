@@ -163,6 +163,12 @@
   <h2>Đăng ký và đăng nhập</h2>
   <p class="muted">Thay đổi có hiệu lực ngay. Dashboard luôn cần tài khoản admin, kể cả khi tắt đăng nhập.</p>
   <div id="auth" class="list"></div>
+  <h2>Email liên hệ</h2>
+  <p class="muted">Hiện ở chân trang chủ cho người xem. Để trống thì ẩn mục Liên hệ.</p>
+  <form id="contactform" class="inline">
+    <input id="contact" type="email" maxlength="120" placeholder="admin@example.com" aria-label="Email liên hệ">
+    <button class="primary">Lưu</button>
+  </form>
   <h2>API key cho tool khác</h2>
   <p class="muted">Tool gọi <code>/api/v1/...</code> bằng key này. Bấm "Sao chép" để lấy key đầy đủ. Xem <a href="/api-docs">hướng dẫn API</a>.</p>
   <form id="keyform" class="inline">
@@ -550,6 +556,7 @@ function renderLive() {
 
 function renderConfig() {
   $('auth').replaceChildren(...Object.entries(data.auth).map(authRow));
+  if (document.activeElement !== $('contact')) $('contact').value = data.contact;
   $('keys').replaceChildren(...(data.keys.length ? data.keys.map(keyRow) : [el('p', 'muted', 'Chưa có key nào.')]));
   if (found && data.tracked.some(t => t.store === found.store && t.app_id === found.app_id)) found = null;
   $('found').replaceChildren(...(found ? [appRow(found)] : []));
@@ -622,6 +629,10 @@ $('ab_start').addEventListener('click', async () => {
 $('ab_stop').addEventListener('click', async () => {
   await post('/api/dashboard/appbrain/stop', {});
   await refresh();
+});
+$('contactform').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (await post('/api/dashboard/contact', { email: $('contact').value })) await refresh();
 });
 $('keyform').addEventListener('submit', async e => {
   e.preventDefault();
