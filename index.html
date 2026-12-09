@@ -191,7 +191,7 @@
   </nav>
 </footer>
 <script>
-fetch('/api/config').then(r => r.json()).then(c => {
+fetch((window.API_BASE || '') + '/api/config').then(r => r.json()).then(c => {
   if (!c.contact) return;
   const link = document.getElementById('contact');
   link.href = 'mailto:' + c.contact;
