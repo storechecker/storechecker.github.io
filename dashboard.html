@@ -169,6 +169,13 @@
     <input id="contact" type="email" maxlength="120" placeholder="admin@example.com" aria-label="Email liên hệ">
     <button class="primary">Lưu</button>
   </form>
+  <h2>Mã giới thiệu</h2>
+  <p class="muted">Gửi mã này cho người cần tạo tài khoản. Đổi mã thì mã cũ hết hiệu lực, tài khoản đã tạo không bị ảnh hưởng.</p>
+  <form id="inviteform" class="inline">
+    <input id="invite" readonly aria-label="Mã giới thiệu">
+    <button type="button" class="primary" id="invitecopy">Sao chép</button>
+    <button type="button" id="invitenew">Đổi mã</button>
+  </form>
   <h2>API key cho tool khác</h2>
   <p class="muted">Tool gọi <code>/api/v1/...</code> bằng key này. Bấm "Sao chép" để lấy key đầy đủ. Xem <a href="/api-docs">hướng dẫn API</a>.</p>
   <form id="keyform" class="inline">
@@ -557,6 +564,7 @@ function renderLive() {
 function renderConfig() {
   $('auth').replaceChildren(...Object.entries(data.auth).map(authRow));
   if (document.activeElement !== $('contact')) $('contact').value = data.contact;
+  $('invite').value = data.invite;
   $('keys').replaceChildren(...(data.keys.length ? data.keys.map(keyRow) : [el('p', 'muted', 'Chưa có key nào.')]));
   if (found && data.tracked.some(t => t.store === found.store && t.app_id === found.app_id)) found = null;
   $('found').replaceChildren(...(found ? [appRow(found)] : []));
@@ -629,6 +637,14 @@ $('ab_start').addEventListener('click', async () => {
 $('ab_stop').addEventListener('click', async () => {
   await post('/api/dashboard/appbrain/stop', {});
   await refresh();
+});
+$('invitecopy').addEventListener('click', async () => {
+  await navigator.clipboard.writeText($('invite').value);
+  $('invitecopy').textContent = 'Đã sao chép';
+  setTimeout(() => { $('invitecopy').textContent = 'Sao chép'; }, 1500);
+});
+$('invitenew').addEventListener('click', async () => {
+  if (confirm('Đổi mã giới thiệu? Mã cũ sẽ không dùng được nữa.') && await post('/api/dashboard/invite', {})) await refresh();
 });
 $('contactform').addEventListener('submit', async e => {
   e.preventDefault();
