@@ -76,6 +76,8 @@
   .chips svg { display: block; width: 14px; height: 14px; fill: currentColor; }
   .chips .ios { color: var(--ios); border-color: currentColor; }
   .chips .play, .chips .up { color: var(--play); border-color: currentColor; }
+  .chips .gone { color: light-dark(#c62828, #ff8a80); border-color: currentColor; font-weight: 600; }
+  .app.gone { opacity: .6; }
   .chips .down { color: light-dark(#c62828, #ff8a80); border-color: currentColor; }
   dialog table { border-collapse: collapse; font-variant-numeric: tabular-nums; color: var(--text); margin-top: 8px; }
   .chart { position: relative; margin: 6px 0 4px; }
@@ -375,6 +377,7 @@ function chips(a) {
   store.title = STORES[a.store][0];
   store.setAttribute('role', 'img');
   store.setAttribute('aria-label', STORES[a.store][0]);
+  if (a.gone) node.append(el('span', 'gone', 'Đã bị gỡ khỏi store'));
   node.append(store, el('span', '', (a.is_game ? 'Game · ' : '') + (a.genre || '?')));
   node.append(el('span', '', a.n_countries ? `${a.n_countries} quốc gia` : `Thấy ở ${regionName(a.cc || 'us')}`));
   if (a.installs != null) node.append(el('span', '', `${compact.format(a.installs)} lượt tải`));
@@ -400,9 +403,11 @@ function card(a) {
   go.target = '_blank';
   go.rel = 'noopener';
   go.title = 'Mở trên store';
+  node.classList.toggle('gone', !!a.gone);
   node.addEventListener('click', e => e.target.closest('a') || openDetail(a));
   info.append(name, devLink(a), chips(a), el('div', 'dates', dates(a)));
-  node.append(icon, info, go);
+  node.append(icon, info);
+  if (!a.gone) node.append(go);
   return node;
 }
 
@@ -450,7 +455,7 @@ async function openDetail(a) {
   link.href = storeUrl(a);
   link.target = '_blank';
   link.rel = 'noopener';
-  actions.append(link);
+  if (!a.gone) actions.append(link);
   const title = el('h2', '', a.title);
   side.append(title, devLink(a), chips(a), el('div', 'dates', dates(a)), actions);
   head.append(image(a.icon, '=s256-rw'), side);
