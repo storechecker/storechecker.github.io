@@ -29,6 +29,8 @@
   .logo { vertical-align: -4px; margin-right: 8px; }
   #devbar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; font-size: 16px; }
   #devbar span { color: var(--muted); font-size: 13px; }
+  #devbar button { padding: 2px 12px; font-size: 13px; }
+  #devbar button[aria-pressed=true] { background: var(--accent); color: #fff; }
   #devbar a { color: var(--accent); font-size: 13px; text-decoration: none; margin-left: 6px; }
   #summary { display: flex; align-items: center; gap: 8px; min-height: 22px; margin: 0 0 12px; color: var(--muted); }
   .spinner { flex: none; width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
@@ -156,6 +158,7 @@
       <button data-sort="trending" aria-pressed="false" title="Tốc độ tăng lượt tải mỗi ngày so với tổng lượt tải">Trending</button>
       <button data-sort="grow" aria-pressed="false" title="Nhiều lượt tải mới mỗi ngày nhất">Top tăng</button>
       <button data-sort="popular" aria-pressed="false" title="Nhiều lượt tải nhất">Phổ biến</button>
+      <button id="followtab" data-sort="following" aria-pressed="false" title="App và game của các developer bạn đang follow" hidden>Following</button>
     </div>
     <select id="store" aria-label="Store">
       <option value="">Cả hai store</option><option value="ios">App Store</option><option value="play">Google Play</option>
@@ -175,7 +178,7 @@
   </div>
 </header>
 <main>
-  <p id="devbar" hidden><span>Nhà phát hành</span><b id="devname"></b><a href="/">✕ Xem tất cả app</a></p>
+  <p id="devbar" hidden><span>Nhà phát hành</span><b id="devname"></b><button id="follow" type="button" aria-pressed="false" hidden>Follow</button><a href="/">✕ Xem tất cả app</a></p>
   <p id="summary" role="status"><span id="spinner" class="spinner" hidden></span><span id="found"></span></p>
   <div id="grid"></div>
   <p id="empty" hidden>Chưa có app nào khớp bộ lọc.</p>
@@ -232,6 +235,7 @@ const STORES = {
   play: ['Android · Google Play', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993.0001.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></svg>'],
 };
 let loading = false, counting = false, countId = 0;
+let loggedIn = false, followed = new Set(), devStore = '';
 const CHARTS = { trending: 'Trending: lượt tải mỗi ngày so với tổng lượt tải', grow: 'Top tăng: nhiều lượt tải mới mỗi ngày nhất', popular: 'Phổ biến: nhiều lượt tải nhất' };
 let rank = 0, sort = 'released', page = 0, loadId = 0, lastDay = null, dayCount = null, opened = null, gallery = [], shot = 0;
 
@@ -641,19 +645,19 @@ async function countFound(params, q, dev) {
 async function load(reset) {
   const id = ++loadId, q = $('q').value.trim(), dev = $('dev').value, counted = q || dev;
   if (reset) { page = 0; lastDay = null; $('grid').replaceChildren(); $('empty').hidden = true; }
-  const chart = sort in CHARTS, params = new URLSearchParams(chart ? { chart: sort, page } : { sort, page });
+  const chart = sort in CHARTS, feed = sort === 'following', day = feed ? 'released' : sort, params = new URLSearchParams(chart ? { chart: sort, page } : { sort, page });
   for (const id of chart ? ['kind', 'genre', 'country'] : FILTERS) if ($(id).value) params.set(id, $(id).value.trim());
   if (reset) rank = 0;
   $('more').disabled = true;
   loading = true;
-  const counted_ = counted && !chart;
+  const counted_ = counted && !chart && !feed;
   if (reset && counted_) countFound(params, q, dev);
   if (reset && !counted_) { countId++; counting = false; }
   if (!counted_) $('found').textContent = 'Đang tải…';
   spin();
   let rows = null, failed = 'Không tải được danh sách, thử lại sau.';
   try {
-    const response = await fetch((chart ? '/api/charts?' : '/api/apps?') + params);
+    const response = await fetch((chart ? '/api/charts?' : feed ? '/api/following?' : '/api/apps?') + params);
     if (response.ok) rows = await response.json();
     else failed = (await response.json()).detail || failed;
   } catch {}
@@ -665,6 +669,8 @@ async function load(reset) {
   if (!rows) return;
   if (dev && rows.length && !$('devname').textContent) {
     $('devname').textContent = rows[0].developer || dev;
+    devStore = rows[0].store;
+    showFollow();
     document.title = `${rows[0].developer || dev} · StoreChecker`;
   }
   for (const a of rows) {
@@ -675,8 +681,8 @@ async function load(reset) {
       $('grid').append(node);
       continue;
     }
-    if (a[sort] !== lastDay) {
-      lastDay = a[sort];
+    if (a[day] !== lastDay) {
+      lastDay = a[day];
       $('grid').append(dayHeader(lastDay));
       dayCount.n = 0;
     }
@@ -684,7 +690,15 @@ async function load(reset) {
     dayCount.textContent = `${++dayCount.n}${rows.length === 60 && a === rows[59] ? '+' : ''} app`;
   }
   $('more').hidden = rows.length < 60;
+  $('empty').textContent = feed ? 'Bạn chưa follow developer nào. Mở trang một developer rồi bấm Follow.' : 'Chưa có app nào khớp bộ lọc.';
   $('empty').hidden = $('grid').childElementCount > 0;
+}
+
+function showFollow() {
+  const on = followed.has(devStore + ':' + $('dev').value);
+  $('follow').hidden = !(loggedIn && devStore && $('dev').value);
+  $('follow').textContent = on ? 'Unfollow' : 'Follow';
+  $('follow').setAttribute('aria-pressed', on);
 }
 
 function fill(select, options) {
@@ -723,7 +737,7 @@ document.addEventListener('click', e => { if (!$('genrebox').contains(e.target))
 
 function readUrl() {
   const params = new URLSearchParams(location.search);
-  sort = ['updated', 'trending', 'grow', 'popular'].includes(params.get('sort')) ? params.get('sort') : 'released';
+  sort = ['updated', 'trending', 'grow', 'popular', 'following'].includes(params.get('sort')) ? params.get('sort') : 'released';
   for (const tab of document.querySelectorAll('.tabs button')) tab.setAttribute('aria-pressed', tab.dataset.sort === sort);
   for (const id of FILTERS) {
     const value = params.get(id) || '';
@@ -734,8 +748,10 @@ function readUrl() {
   $('devbar').hidden = !$('dev').value;
   $('store').disabled = !!$('dev').value;
   $('devname').textContent = '';
+  devStore = $('store').value;
+  showFollow();
   document.title = 'StoreChecker';
-  for (const id of ['store', 'max_countries', 'q']) $(id).disabled = sort in CHARTS || (id === 'store' && !!$('dev').value);
+  for (const id of ['store', 'max_countries', 'q']) $(id).disabled = sort in CHARTS || sort === 'following' || (id === 'store' && !!$('dev').value);
 }
 
 function writeUrl() {
@@ -790,7 +806,23 @@ $('viewer').addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') showShot(shot - 1);
   if (e.key === 'ArrowRight') showShot(shot + 1);
 });
-fetch('/api/me').then(r => r.json()).then(me => { $('me').textContent = me.account || me.email || ''; $('dash').hidden = me.role !== 'admin'; $('logout').textContent = me.email ? 'Đăng xuất' : 'Đăng nhập'; });
+fetch('/api/me').then(r => r.json()).then(async me => {
+  $('me').textContent = me.account || me.email || '';
+  $('dash').hidden = me.role !== 'admin';
+  $('logout').textContent = me.email ? 'Đăng xuất' : 'Đăng nhập';
+  if (!me.email) return;
+  loggedIn = true;
+  $('followtab').hidden = false;
+  followed = new Set((await (await fetch('/api/follows')).json()).map(f => f.store + ':' + f.developer_id));
+  showFollow();
+});
+$('follow').addEventListener('click', async () => {
+  const key = devStore + ':' + $('dev').value, on = !followed.has(key);
+  const response = await fetch('/api/follow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: devStore, developer_id: $('dev').value, on }) });
+  if (!response.ok) return alert((await response.json().catch(() => ({}))).detail || `Lỗi ${response.status}`);
+  on ? followed.add(key) : followed.delete(key);
+  showFollow();
+});
 $('logout').addEventListener('click', async () => { await fetch('/api/logout', { method: 'POST' }); try { localStorage.removeItem('session'); } catch {} location.href = '/login'; });
 if (EMBED) {
   document.body.classList.add('embed');
