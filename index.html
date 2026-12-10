@@ -160,7 +160,7 @@
       <button data-sort="trending" aria-pressed="false" title="Tốc độ tăng lượt tải mỗi ngày so với tổng lượt tải">Trending</button>
       <button data-sort="grow" aria-pressed="false" title="Nhiều lượt tải mới mỗi ngày nhất">Top tăng</button>
       <button data-sort="popular" aria-pressed="false" title="Nhiều lượt tải nhất">Phổ biến</button>
-      <button id="followtab" data-sort="following" aria-pressed="false" title="App và game của các developer bạn đang follow" hidden>Following</button>
+      <button id="followtab" data-sort="following" aria-pressed="false" title="App và game của các developer bạn đang follow">Following</button>
     </div>
     <select id="store" aria-label="Store">
       <option value="">Cả hai store</option><option value="ios">App Store</option><option value="play">Google Play</option>
@@ -658,6 +658,21 @@ async function load(reset) {
   const counted_ = counted && !chart && !feed;
   if (reset && counted_) countFound(params, q, dev);
   if (reset && !counted_) { countId++; counting = false; }
+  if (feed) {
+    await meReady;
+    if (id !== loadId) return;
+    if (!loggedIn) {
+      loading = false;
+      spin();
+      $('more').hidden = true;
+      $('found').textContent = '';
+      const login = el('a', '', 'Đăng nhập');
+      login.href = '/login';
+      $('empty').replaceChildren('Hãy ', login, ' để dùng Following.');
+      $('empty').hidden = false;
+      return;
+    }
+  }
   if (!counted_) $('found').textContent = 'Đang tải…';
   spin();
   let rows = null, failed = 'Không tải được danh sách, thử lại sau.';
@@ -695,13 +710,13 @@ async function load(reset) {
     dayCount.textContent = `${++dayCount.n}${rows.length === 60 && a === rows[59] ? '+' : ''} app`;
   }
   $('more').hidden = rows.length < 60;
-  $('empty').textContent = feed ? 'Bạn chưa follow developer nào. Mở trang một developer rồi bấm Follow.' : 'Chưa có app nào khớp bộ lọc.';
+  $('empty').replaceChildren(feed ? 'Bạn chưa follow developer nào. Mở trang một developer rồi bấm Follow.' : 'Chưa có app nào khớp bộ lọc.');
   $('empty').hidden = $('grid').childElementCount > 0;
 }
 
 function showFollow() {
   const on = followed.has(devStore + ':' + $('dev').value);
-  $('follow').hidden = !(loggedIn && devStore && $('dev').value);
+  $('follow').hidden = !(devStore && $('dev').value);
   $('follow').textContent = on ? 'Unfollow' : 'Follow';
   $('follow').setAttribute('aria-pressed', on);
 }
@@ -811,17 +826,20 @@ $('viewer').addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') showShot(shot - 1);
   if (e.key === 'ArrowRight') showShot(shot + 1);
 });
-fetch('/api/me').then(r => r.json()).then(async me => {
+const meReady = fetch('/api/me').then(r => r.json()).then(async me => {
   $('me').textContent = me.account || me.email || '';
   $('dash').hidden = me.role !== 'admin';
   $('logout').textContent = me.email ? 'Đăng xuất' : 'Đăng nhập';
   if (!me.email) return;
   loggedIn = true;
-  $('followtab').hidden = false;
   followed = new Set((await (await fetch('/api/follows')).json()).map(f => f.store + ':' + f.developer_id));
   showFollow();
-});
+}).catch(() => {});
 $('follow').addEventListener('click', async () => {
+  if (!loggedIn) {
+    if (confirm('Cần đăng nhập để dùng Follow. Đến trang đăng nhập?')) location.href = '/login';
+    return;
+  }
   const key = devStore + ':' + $('dev').value, on = !followed.has(key);
   const response = await fetch('/api/follow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ store: devStore, developer_id: $('dev').value, on }) });
   if (!response.ok) return alert((await response.json().catch(() => ({}))).detail || `Lỗi ${response.status}`);
