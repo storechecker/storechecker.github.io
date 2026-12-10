@@ -794,6 +794,10 @@ async function loadMeta() {
 for (const id of FILTERS) $(id).addEventListener('change', () => { writeUrl(); load(true); });
 for (const tab of document.querySelectorAll('.tabs button')) tab.addEventListener('click', () => {
   sort = tab.dataset.sort;
+  if ($('dev').value) {
+    $('dev').value = '';
+    $('store').value = '';
+  }
   writeUrl();
   readUrl();
   load(true);
